@@ -5,7 +5,7 @@ Navigateur web de tous les jours pour **Windows** (`setup.exe`) et, à terme,
 télémétrie, avec les fonctionnalités qu'on utilise réellement. Logo : une **boule
 plasma**.
 
-> **Statut : Phase 1 — premier produit fonctionnel (v0.1.0, 2026-12-16).**
+> **Statut : Phase 1 — premier produit fonctionnel (v0.1.1, 2026-12-17).**
 > Le spike Phase 0 a validé l'architecture multi-webviews sur Windows (GO
 > conditionnel, voir `docs/SPIKE-RESULTS.md`). Le produit vit dans `src-tauri/` et
 > se compile avec Rust seul, sans Node.js. Dépôt :
@@ -13,7 +13,7 @@ plasma**.
 > renommer en `plazm-browser` depuis les réglages GitHub redirigera
 > automatiquement).
 
-## Fonctionnalités (v0.1.0)
+## Fonctionnalités (v0.1.1)
 
 - **Onglets** : une webview native par onglet, création/fermeture/activation,
   réouverture du dernier onglet fermé (Ctrl+Shift+T), cycle Ctrl+Tab, Ctrl+1..9.
@@ -35,9 +35,10 @@ plasma**.
   Ctrl+T, Ctrl+W, Ctrl+Shift+T, Ctrl+L, Ctrl+R, Ctrl+Tab, Ctrl+1..9, Ctrl+D,
   Ctrl+Shift+P, Ctrl+H, Ctrl+Shift+O, Ctrl+, (réglages), Ctrl+=/−/0 (zoom),
   F11 (plein écran), Alt+←/→.
-- **Mises à jour OTA** : manifeste JSON (`updates/latest.json`), vérification de
-  version, téléchargement HTTPS, contrôle SHA-256, installation silencieuse NSIS.
-  Vérification automatique consentie à l'onboarding (désactivable).
+- **Mises à jour OTA signées** : manifeste JSON (`updates/latest.json`) signé
+  Ed25519 (clé privée hors dépôt, clé publique embarquée dans l'app), vérification
+  de version, téléchargement HTTPS, contrôle SHA-256, installation silencieuse
+  NSIS. Vérification automatique consentie à l'onboarding (désactivable).
 - **Page nouvel onglet** locale : recherche web et raccourcis.
 - **Sécurité** : schémas d'URL autorisés (http, https, file, about, tauri),
   aucune télémétrie, sortie de secours si le lancement échoue.
@@ -106,7 +107,13 @@ cargo tauri build --bundles nsis
 - **Non signé** : SmartScreen affiche « Éditeur inconnu ». Ne pas distribuer
   hors du projet tant que la signature Authenticode n'est pas en place (R8).
 
-## Mises à jour OTA
+## Mises à jour OTA (manifeste signé)
+
+Le dépôt est public, mais **seul le détenteur de la clé privée Ed25519** peut
+publier une mise à jour acceptée par l'application. La clé publique est
+embarquée dans le binaire (`UPDATE_PUBLIC_KEY_HEX` dans
+`src-tauri/src/ota.rs`) ; la clé privée reste **hors du dépôt**, par défaut dans
+`%USERPROFILE%\.plazm\update-signing-key.pk8` (ignorée par `.gitignore`).
 
 1. Le manifeste public est `updates/latest.json` sur la branche `main` :
    ```json
@@ -118,16 +125,32 @@ cargo tauri build --bundles nsis
        "url": "https://github.com/IXARX-nice/plasmic-browser/releases/download/v0.2.0/PlazmBrowser-0.2.0-setup.exe",
        "sha256": "<64 caractères hexadécimaux>",
        "size": 12345678
-     }
+     },
+     "signature": "<128 caractères hexadécimaux : signature Ed25519>"
    }
    ```
-2. À chaque release, publier l'installeur dans GitHub Releases, calculer son
-   SHA-256 (`Get-FileHash`) et mettre à jour `updates/latest.json`.
-   La release **v0.1.0** est publiée avec l'asset
-   `PlazmBrowser-0.1.0-setup.exe` (SHA-256 `50987dcf…61e2b`, 2 316 482 octets).
-3. L'application compare `version` à sa version installée, télécharge l'artefact
-   si elle est plus récente, vérifie le SHA-256 puis lance l'installeur en
-   silencieux (`/S`) avant de quitter.
+2. À chaque release : builder l'installeur, calculer son SHA-256
+   (`Get-FileHash`) et sa taille, mettre à jour `updates/latest.json`, puis
+   **signer** le manifeste avec la clé privée locale :
+   ```powershell
+   cd src-tauri
+   cargo run --offline --example sign_manifest -- sign "$env:USERPROFILE\.plazm\update-signing-key.pk8" ..\updates\latest.json --write
+   ```
+   La signature couvre `version`, `pubDate`, `notes` et `windows.{url,sha256,size}`
+   (`signing_payload` dans `ota.rs`). Toute modification d'un de ces champs
+   invalide la signature.
+3. L'application vérifie la signature **avant** toute comparaison de version :
+   un manifeste non signé, modifié ou signé par une autre clé est refusé. Elle
+   compare ensuite `version` à sa version installée, télécharge l'artefact,
+   vérifie son SHA-256 puis lance l'installeur en silencieux (`/S`) avant de
+   quitter.
+4. Génération d'une nouvelle paire de clés (à faire une seule fois, puis
+   reporter la clé publique dans `UPDATE_PUBLIC_KEY_HEX` et rebuilder) :
+   ```powershell
+   cargo run --offline --example sign_manifest -- keygen "$env:USERPROFILE\.plazm\update-signing-key.pk8"
+   ```
+   Sauvegarder la clé privée en lieu sûr : sans elle, plus aucune mise à jour
+   n'est possible (il faudrait alors rebuilder avec une nouvelle clé publique).
 
 Voir `docs/DECISIONS.md` (ADR-013) pour les limites de sécurité actuelles.
 

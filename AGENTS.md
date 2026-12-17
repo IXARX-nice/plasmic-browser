@@ -14,14 +14,15 @@ Safari. Nom du produit : **Plazm Browser** (ex-Plasma Web / Plasma Web Spike).
 Dépôt : `https://github.com/IXARX-nice/plasmic-browser` (slug GitHub existant ; le
 renommer en `plazm-browser` depuis les réglages GitHub redirigera automatiquement).
 
-**État actuel : Phase 1 — premier produit fonctionnel (v0.1.0, 2026-12-16).**
+**État actuel : Phase 1 — premier produit fonctionnel (v0.1.1, 2026-12-17).**
 Le spike Windows a rendu un **GO conditionnel** (voir `docs/SPIKE-RESULTS.md`) et le
 produit existe dans `src-tauri/` : onglets multi-webviews, barre d'adresse avec
 suggestions (historique + favoris), historique, favoris, zoom, plein écran,
 raccourcis clavier (chrome + contenu via titre médié par Rust), 15 thèmes, assistant
 de premier démarrage animé (« Merci d'avoir choisi Plazm Browser »), 11 langues
 (en, fr, ru, it, es, de, pt, pl, tr, zh, ja), maximisation corrigée (relayout sur
-`Resized`/`ScaleFactorChanged`) et mises à jour OTA (manifeste JSON + SHA-256).
+`Resized`/`ScaleFactorChanged`) et mises à jour OTA (manifeste JSON signé Ed25519
++ SHA-256 de l'installateur ; dépôt public, clé privée hors dépôt).
 Le chrome est du HTML/CSS/JS natif sans étape de build (ADR-012) : Node.js n'est
 plus requis pour compiler. Restent à faire : SQLite/FTS5, blocage de publicités,
 téléchargements, suspendre/restaurer les onglets, Linux/Flatpak, signature des
@@ -70,17 +71,18 @@ Ne jamais marquer une tâche terminée sans preuve (test, mesure, capture).
 │  ├─ DECISIONS.md
 │  ├─ SPIKE-RESULTS.md       ✅ Phase 0
 │  └─ QA.md                  ⏳ Phase 4
-├─ src-tauri/                ✅ produit v0.1.0 — Rust seul, sans étape de build
+├─ src-tauri/                ✅ produit v0.1.1 — Rust seul, sans étape de build
 │  ├─ src/main.rs            commandes IPC async, onglets, relayout (maximisation), raccourcis
 │  ├─ src/store.rs           réglages, historique, favoris (JSON atomique, futur SQLite)
-│  ├─ src/ota.rs             manifeste, comparaison de versions, téléchargement SHA-256, install
+│  ├─ src/ota.rs             manifeste signé Ed25519, comparaison de versions, téléchargement SHA-256, install
+│  ├─ examples/sign_manifest.rs  outil local keygen/sign/verify des manifestes (clé privée hors dépôt)
 │  ├─ dist/index.html        chrome : onglets, omnibox, panneaux, 15 thèmes, 11 langues, onboarding
 │  ├─ dist/newtab.html       page « nouvel onglet » locale (recherche + raccourcis)
 │  ├─ capabilities/default.json  core:default pour la fenêtre main (événements)
 │  ├─ icons/icon.ico
 │  ├─ Cargo.toml / Cargo.lock
 │  └─ tauri.conf.json        NSIS, CSP locale, withGlobalTauri
-├─ updates/latest.json       manifeste OTA publié sur la branche main
+├─ updates/latest.json       manifeste OTA signé (Ed25519) publié sur la branche main
 ├─ ui/                       ⏳ Svelte différé (ADR-012) — le chrome vit dans src-tauri/dist
 ├─ crates/                   ⏳ Phase 2 (core, store SQLite, adblock, engine)
 ├─ spike/multiwebview/       ✅ Phase 0 terminé — mesures et captures de référence
@@ -130,6 +132,12 @@ Ces règles ne se négocient pas sans un ADR qui les remplace.
 11. **Les versions de Tauri/wry sont épinglées** (`=2.x.y`), `Cargo.lock` commité.
 12. **Le mode privé n'écrit rien** (hors réglages globaux) et utilise un profil
     moteur détruit à la fermeture.
+13. **Une mise à jour OTA n'est acceptée que si son manifeste porte une signature
+    Ed25519 valide** (clé publique `UPDATE_PUBLIC_KEY_HEX` embarquée dans
+    `ota.rs`, vérifiée avant toute comparaison de version, couvrant version,
+    date, notes, URL, SHA-256 et taille). La clé privée n'est **jamais** dans le
+    dépôt ; le dépôt peut rester public sans permettre à un tiers de publier une
+    mise à jour.
 
 ---
 
@@ -248,7 +256,7 @@ flatpak-builder --user --install --force-clean build-dir packaging/flatpak/com.p
 | `invoke(cmd, undefined)` | erreur de désérialisation côté Tauri | toujours passer `{}` ou un objet (`{ url: null }`) |
 | CSP sans `'unsafe-inline'` | chrome ou page nouvel onglet blanche | CSP explicite avec `'unsafe-inline'` pour le chrome local uniquement ; durcir par hash en Phase 2 |
 | `withGlobalTauri: true` | `window.__TAURI__` présent dans le HTML local | acceptable pour le chrome et `newtab.html` (code local) ; ne jamais charger de page distante dans le chrome |
-| OTA vérifiée par SHA-256 seul | manifeste compromis = exécution arbitraire | HTTPS, manifeste sur `main` protégé, Authenticode + signatures Tauri en Phase 4 |
+| OTA vérifiée par SHA-256 seul | manifeste compromis = exécution arbitraire | signature Ed25519 du manifeste (clé privée hors dépôt, clé publique dans `ota.rs`, invariant §4.13), vérifiée avant comparaison de version ; Authenticode + signature de code en Phase 4 |
 
 ---
 
@@ -262,6 +270,9 @@ flatpak-builder --user --install --force-clean build-dir packaging/flatpak/com.p
   collision de noms et de type MIME.
 - Les mots de passe ne transitent jamais par le chrome webview en clair : le
   backend lit/écrit le keychain OS et ne renvoie que des métadonnées.
+- La clé privée de signature OTA (`%USERPROFILE%\.plazm\update-signing-key.pk8`)
+  ne doit jamais être committée, copiée dans le dépôt ni exposée dans une
+  commande partagée ; seule la clé publique vit dans `ota.rs`.
 - Toute dépendance ajoutée est justifiée (taille, licence, maintenance) dans l'ADR
   ou le journal.
 

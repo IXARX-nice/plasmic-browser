@@ -254,42 +254,72 @@ contrat stable que Svelte consommera sans changement.
 
 ---
 
-## ADR-013 — OTA : manifeste JSON sur `main` + SHA-256 + installeur silencieux
+## ADR-013 — OTA : manifeste JSON signé Ed25519 sur `main` + SHA-256 + installeur silencieux
 
-**Statut :** accepté (2026-12-16) — à durcir en Phase 4
+**Statut :** accepté (2026-12-16), amendé (2026-12-17) — signature Ed25519 des
+manifestes ; à durcir en Phase 4 (Authenticode + signature de code)
 
 **Contexte.** Plazm Browser doit se mettre à jour sans magasin d'applications.
 Le plugin `tauri-plugin-updater` exige une clé de signature et des artefacts
 `createUpdaterArtifacts` ; la CLI de build n'est pas disponible dans tous les
 environnements de développement. Un mécanisme simple, testable et indépendant de
-la CI est nécessaire maintenant.
+la CI est nécessaire maintenant. Le dépôt reste public ; un manifeste vérifié par
+SHA-256 seul permettrait à quiconque obtient un accès en écriture au dépôt (ou
+un token compromis) de publier une mise à jour arbitraire.
 
 **Décision.**
 - Manifeste public `updates/latest.json` sur la branche `main` :
-  `{ version, pubDate, notes, windows: { url, sha256, size } }`.
-- `src-tauri/src/ota.rs` : lecture du manifeste (HTTPS, timeout 12 s), comparaison
-  de versions numériques, téléchargement HTTPS uniquement, vérification SHA-256
-  obligatoire (64 caractères hex), écriture dans `app_cache_dir()/updates`, puis
-  lancement de l'installeur NSIS `/S` et sortie de l'application.
+  `{ version, pubDate, notes, windows: { url, sha256, size }, signature }`.
+- `src-tauri/src/ota.rs` :
+  - `fetch_manifest` lit le manifeste (HTTPS, timeout 12 s) puis **vérifie la
+    signature Ed25519** (`verify_manifest`) avant de l'accepter : un manifeste
+    non signé, modifié ou signé avec une autre clé est refusé avant toute
+    comparaison de version ;
+  - la charge utile signée (`signing_payload`) est canonique :
+    `plazm-update-v1\nversion\npubDate\nnotes\nurl\nsha256\nsize` (champs vides et
+    `0` si `windows` est absent) ;
+  - la clé publique (32 octets hex) est embarquée dans `UPDATE_PUBLIC_KEY_HEX`
+    (`ec0e89effa36f8bf3efce7f870d514567babecad3e62eadb9064ce451be384cb`) ;
+  - la clé privée PKCS#8 est générée et conservée **hors du dépôt**, par défaut
+    `%USERPROFILE%\.plazm\update-signing-key.pk8` (`.gitignore` couvre `*.pk8`
+    et `update-signing-key*`) ;
+  - `src-tauri/examples/sign_manifest.rs` (outil local, hors bundle) :
+    `keygen <cle>` génère la paire, `sign <cle> <manifest.json> [--write]` signe
+    et auto-vérifie, `verify <cle-publique> <manifest.json>` contrôle ;
+  - dépendance directe `ring = "=0.17.14"` (déjà présente via rustls, licence
+    ISC, ajoutée sans téléchargement) pour Ed25519 ;
+  - comparaison de versions numériques, téléchargement HTTPS uniquement,
+    vérification SHA-256 obligatoire (64 caractères hex), écriture dans
+    `app_cache_dir()/updates`, puis lancement de l'installeur NSIS `/S` et sortie
+    de l'application.
 - `update_install` n'accepte qu'un chemin canonicalisé situé sous le dossier de
   cache `updates` (pas d'exécution arbitraire depuis le chrome).
 - La vérification automatique (6 s après le démarrage) est une option consentie à
   l'onboarding (`autoUpdate`, activée par défaut, désactivable) : elle constitue
   l'unique appel réseau hors navigation, conformément à ADR-009.
-- `updates/latest.json` est mis à jour par la CI de release (à créer) avec l'URL
-  de l'artefact GitHub Releases et son SHA-256. En attendant la CI, la release
-  `v0.1.0` a été publiée manuellement (asset `PlazmBrowser-0.1.0-setup.exe`,
-  SHA-256 `50987dcf7282187686afc511cfafdde25cf8cc7f41a81f7f364a241442861e2b`,
-  2 316 482 octets) et reportée dans le manifeste.
+- `updates/latest.json` est signé à chaque release avec l'outil ci-dessus. La
+  release `v0.1.0` (asset `PlazmBrowser-0.1.0-setup.exe`, SHA-256
+  `50987dcf7282187686afc511cfafdde25cf8cc7f41a81f7f364a241442861e2b`,
+  2 316 482 octets) ne vérifiait pas les signatures ; la release `v0.1.1`
+  publie le premier binaire vérificateur et son manifeste signé.
 
 **Conséquences.**
-- Pas encore de signature Authenticode ni de signature Tauri : l'intégrité repose
-  sur HTTPS et sur la protection de la branche `main`. Ne pas distribuer hors du
-  dépôt tant que la signature n'est pas en place (voir R8 du plan).
+- Un tiers ne peut pas publier de mise à jour acceptée, même s'il peut lire ou
+  forker le dépôt, sans la clé privée. Si `main` était modifié par un intrus sans
+  la clé, toutes les applications refuseraient le manifeste (déni de mise à jour,
+  pas d'exécution arbitraire).
+- Perdre la clé privée impose de rebuilder avec une nouvelle clé publique et de
+  republier un installateur manuel.
+- Pas encore de signature Authenticode de l'installeur ni de signature de code :
+  SmartScreen affiche « Éditeur inconnu » et un téléchargement direct reste à
+  vérifier par SHA-256. Ne pas distribuer hors du projet tant que R8 (Phase 4)
+  n'est pas en place.
 - Les mises à jour automatiques ne fonctionnent que sur Windows ; Linux/Flatpak
   passera par le dépôt Flatpak.
-- Testé par tests unitaires (`is_newer`, refus des URL non HTTPS) et par
-  vérification manuelle du panneau « Mises à jour ».
+- Testé par tests unitaires (`is_newer`, refus des URL non HTTPS, acceptation
+  d'un manifeste signé, refus d'un manifeste non signé / falsifié champ par champ
+  / signé par une autre clé / signature malformée, validité de la clé publique
+  embarquée) et par vérification manuelle du panneau « Mises à jour ».
 
 ---
 

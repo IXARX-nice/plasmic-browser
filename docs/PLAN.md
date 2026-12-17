@@ -1,6 +1,6 @@
 # Plan produit et technique — Plasma Web
 
-Version du plan : **0.3** (2026-12-17) — *Phase 0 terminée (GO conditionnel), Phase 1 en cours (v0.1.0 livrée)*.
+Version du plan : **0.3** (2026-12-17) — *Phase 0 terminée (GO conditionnel), Phase 1 en cours (v0.1.1 livrée)*.
 Prochaine revue obligatoire : fin de Phase 1 ou toute mesure qui contredit §7.
 
 ---
@@ -185,7 +185,7 @@ Livré (v0.1.0) :
 - [x] Raccourcis clavier depuis le chrome **et** depuis le contenu (ADR-014).
 - [x] Assistant de premier démarrage, 15 thèmes, 11 langues.
 - [x] Maximisation/DPI corrigés (`relayout()` sur `Resized`/`ScaleFactorChanged`).
-- [x] Mises à jour OTA (manifeste JSON + SHA-256 + NSIS silencieux, ADR-013).
+- [x] Mises à jour OTA (manifeste JSON **signé Ed25519** + SHA-256 + NSIS silencieux, ADR-013 ; v0.1.1).
 - [x] Chrome HTML/CSS/JS natif sans Node (ADR-012), persistance JSON atomique.
 
 Reste à faire pour clore la Phase 1 :

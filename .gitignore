@@ -25,6 +25,8 @@ logs/
 *.p12
 *.pfx
 *.pem
+*.pk8
+update-signing-key*
 .env
 .env.*
 !.env.example
