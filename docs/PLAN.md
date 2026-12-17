@@ -1,6 +1,6 @@
 # Plan produit et technique — Plasma Web
 
-Version du plan : **0.3** (2026-12-17) — *Phase 0 terminée (GO conditionnel), Phase 1 en cours (v0.1.1 livrée)*.
+Version du plan : **0.4** (2026-12-17) — *Phase 0 terminée (GO conditionnel), Phase 1 en cours (v0.1.1 livrée), +4 items UI/UX ajoutés*.
 Prochaine revue obligatoire : fin de Phase 1 ou toute mesure qui contredit §7.
 
 ---
@@ -51,6 +51,13 @@ Prochaine revue obligatoire : fin de Phase 1 ou toute mesure qui contredit §7.
 │  └────────────────────────────────────────────────────────┘  │
 │                                                               │
 │  Popups natifs : menus (muda), autocomplétion, profils        │
+│  **System Tray** : icône zone notification, menu (ouvrir,       │
+│  nouvelle fenêtre, mode privé, quitter), process persistant     │
+│  si fenêtres fermées (option « Arrière-plan ») ; notifications  │
+│  natives (fin DL, MAJ, permission site)                        │
+│  **Plein écran 100 %** : webview chrome `display: none`,       │
+│  webview contenu `set_bounds(0,0,largeur,hauteur)` fenêtre ;    │
+│  raccourcis globaux via ADR-014 (titre médié `\u200bPLAZM:`)    │
 └──────────────────────────────────────────────────────────────┘
 
 Rust (cœur)                          JS (chrome UI)
@@ -113,11 +120,14 @@ history(id, profile_id, url, title, visit_count, last_visit, typed_count)
 history_fts(url, title)                              -- FTS5, tokenizer unicode61
 bookmarks(id, profile_id, parent_id, url, title, position, created_at)
 bookmarks_fts(url, title)
-downloads(id, url, path, mime, bytes_total, bytes_done, state, started_at)
-settings(key, value_json)
+downloads(id, url, path, mime, bytes_total, bytes_done, state, started_at,
+      referrer, user_agent, etag, last_modified, auto_accepted, domain, ext)
+settings(key, value_json)  -- ex: default_browser_checked_at, background_app_enabled, download_auto_accept, theme_custom_*
 adblock_stats(day, profile_id, blocked, domains_json)
 permissions(origin, profile_id, kind, decision)
 webapps(id, profile_id, origin, name, icon_path, window_bounds)
+themes(id, profile_id, name, css_variables_json, is_custom, created_at, updated_at)
+theme_presets(id, name, css_variables_json, builtin)  -- 15 thèmes par défaut
 ```
 
 - Une base par profil dans `app_data_dir` ; mode privé = base en mémoire + profil
@@ -190,7 +200,11 @@ Livré (v0.1.0) :
 
 Reste à faire pour clore la Phase 1 :
 - [ ] Réordonner les onglets par glisser, arrêt du chargement (stop).
-- [ ] Téléchargements (pause/reprise, collisions de noms).
+- [ ] **Téléchargements complets** : panneau/historique (progression, pause/reprise, annulation, ouvrir dossier/fichier), collisions de noms, **option « Accepter automatiquement »** (par domaine/extension/globale avec liste blanche/noire), notification fin de téléchargement.
+- [ ] **Suggestions omnibox gérables** : suppression/édition inline (clic droit dans l'omnibox), page « Gérer les suggestions » dans les réglages (historique, favoris, recherche), persistance + sync temps réel.
+- [ ] **Plein écran 100 % (vrai kiosque)** : F11 cache **tout** le chrome (onglets, barre d'adresse, panneaux), seule la webview de contenu reste visible ; `Esc` ou geste souris (bord haut) restaure ; raccourcis globaux (Ctrl+T/W/L/Tab) restent actifs via ADR-014 ; état mémorisé par fenêtre.
+- [ ] **Navigateur par défaut** : bouton « Définir par défaut » dans les réglages (enregistre `http`/`https`/`ftp` dans le registre Windows / `xdg-settings` Linux), détection de l'état actuel, ré-application au démarrage si perdu, toast de confirmation.
+- [ ] **Notifications + app en arrière-plan (system tray)** : icône zone de notification, menu contextuel (ouvrir, nouvelle fenêtre, mode privé, quitter), persistance du process quand toutes les fenêtres sont fermées (`tauri::RunEvent::ExitRequested` → `prevent()`), notifications natives Windows (`ToastNotificationManager`) / Linux (`libnotify` / Freedesktop) pour fin de téléchargement, mise à jour dispo, alerte site (permission demandée) ; réglage « Laisser tourner en arrière-plan » (désactivable).
 - [ ] Reprise de session (restaurer les onglets au démarrage) et mode privé.
 - [ ] Persistance SQLite + migrations (remplace les fichiers JSON).
 - [ ] Menu natif (le menu actuel est un panneau du chrome).
@@ -234,7 +248,7 @@ ses onglets, aucune perte de données.
 - Web apps (ouvrir un site dans sa propre fenêtre, icône, démarrage auto).
 - Picture-in-Picture, lecteur média flottant, plein écran vidéo.
 - Partager, imprimer, exporter en PDF.
-- Thème clair/sombre/système, accentuation, densité compacte/confortable.
+- **Thèmes 100 % custom** : éditeur visuel (color pickers, sliders rayons/omissions/espacement, polices), aperçu live, export/import `.plazm-theme` (JSON), galerie intégrée, thème par défaut modifiable, reset usine ; variables CSS complètes (`--bg`, `--panel`, `--accent`, `--radius`, `--shadow`, `--font-*`, etc.).
 - Remplissage automatique (Credential Manager Windows / Secret Service Linux),
   générateur de mots de passe. *(Vault chiffré local, pas de cloud.)*
 
@@ -257,7 +271,11 @@ ses onglets, aucune perte de données.
 | Onglets + glisser-déposer | ✅ | | | | |
 | Barre unifiée + autocomplétion | ✅ | | | | popup dédié |
 | Historique / favoris | ✅ | | | | FTS5 |
-| Téléchargements | ✅ | ✅ | | | reprise |
+| **Téléchargements (panneau, pause/reprise, auto-accept)** | ✅ | ✅ | | | reprise + liste blanche/noire |
+| **Suggestions omnibox gérables (add/del/edit inline + page réglages)** | ✅ | | | | persistance + sync live |
+| **Plein écran 100 % (kiosque, chrome masqué, raccourcis actifs)** | ✅ | | | | ADR-014 pour raccourcis |
+| **Navigateur par défaut (bouton réglages, registre/xdg, toast)** | ✅ | | | | détection + ré-application auto |
+| **Notifications + arrière-plan (system tray, process persistant)** | ✅ | | | | fin DL, MAJ, permissions ; réglage on/off |
 | Session / mode privé | ✅ | | | | |
 | Bloqueur + cosmétique | | ✅ | | | 2 backends |
 | Rapport de confidentialité | | ✅ | | | local |
@@ -266,7 +284,8 @@ ses onglets, aucune perte de données.
 | Suspension d'onglets | | | ✅ | | cœur du gain RAM |
 | Vue d'ensemble / sidebar | | | | ✅ | |
 | Web apps | | | | ✅ | |
-| PiP / plein écran | | | | ✅ | |
+| PiP / plein écran vidéo | | | | ✅ | |
+| **Thèmes 100 % custom (éditeur visuel, export/import JSON, galerie)** | | | | ✅ | variables CSS complètes |
 | Mots de passe | | | | ✅ | OS keychain |
 | Extensions | | | | | hors v1 (Windows, expérimental) |
 | Sync cloud | | | | | hors v1 |
@@ -337,6 +356,8 @@ machine. Les cibles ci-dessus supposent le matériel de référence : elles rest
 | R8 | SmartScreen / signature absente | Certaine | Moyen | documentation | certificat avant diffusion large |
 | R9 | Complexité de l'auto-update | Moyenne | Moyen | Tauri updater + Flathub | mise à jour manuelle assumée |
 | R10 | Dérive du périmètre | Haute | Haut | ce document + AGENTS.md | revue mensuelle |
+| R11 | System tray / arrière-plan instable (Wayland, GNOME, KDE) | Moyenne | Moyen | abstraction `platform::tray`, tests X11/Wayland, fallback sans tray | désactiver par défaut sur Linux, documenter |
+| R12 | « Navigateur par défaut » non persistant ( màj Windows, politiques IT ) | Moyenne | Faible | ré-application au démarrage, toast si échec, lien « Paramètres Windows » | ne pas promettre, bouton manuel seulement |
 
 ---
 
@@ -359,11 +380,11 @@ machine. Les cibles ci-dessus supposent le matériel de référence : elles rest
 
 | Niveau | Périmètre | Outils |
 |---|---|---|
-| Unitaires Rust | store, politique de suspension, parseur d'URL, adblock | `cargo test` |
-| Intégration Rust | migrations, reprise de session, IPC | `cargo test`, base temporaire |
-| UI | composants chrome, clavier, focus | Vitest + Testing Library |
-| E2E | scénarios réels (naviguer, onglets, télécharger) | Playwright + WebDriver moteur (si dispo) |
-| Manuels | matrice OS × Wayland/X11 × DPI × thème | checklist `docs/QA.md` (Phase 4) |
+| Unitaires Rust | store, politique de suspension, parseur d'URL, adblock, **téléchargements (états, auto-accept), suggestions (CRUD), thèmes (validation JSON), navigateur par défaut (registre/xdg), system tray (menu, persistance)** | `cargo test` |
+| Intégration Rust | migrations, reprise de session, IPC, **suspension onglet en téléchargement, process persistant (ExitRequested → prevent), notifications natives** | `cargo test`, base temporaire |
+| UI | composants chrome, clavier, focus, **panneau téléchargements, éditeur thème, omnibox suggestions inline, réglages (navigateur par défaut, arrière-plan, notifications)** | Vitest + Testing Library |
+| E2E | scénarios réels (naviguer, onglets, télécharger, **plein écran 100 % + raccourcis, thème custom appliqué, navigateur par défaut, system tray + notifications**) | Playwright + WebDriver moteur (si dispo) |
+| Manuels | matrice OS × Wayland/X11 × DPI × thème, **tray GNOME/KDE, registre default browser** | checklist `docs/QA.md` (Phase 4) |
 | Perf | budgets §7 | script `bench/` + CI nightly |
 
 Matrice minimale : Windows 10 22H2, Windows 11 ; Ubuntu 24.04 (X11 + Wayland),
@@ -384,6 +405,9 @@ Fedora 42+ ; échelles 100/125/150/200 %, thème clair/sombre, FR/EN.
     "nsis": { "installMode": "currentUser", "displayLanguageSelector": false }
   }
 }
+// NSIS custom : écriture registre HKCU\Software\Clients\StartMenuInternet\PlazmBrowser
+// + association http/https/ftp ; bouton « Définir par défaut » appelle
+// `tauri::plugin::shell::open("ms-settings:defaultapps")` ou clé registre directe
 ```
 
 ### Linux (Flatpak)
@@ -404,6 +428,9 @@ finish-args:
   - --filesystem=xdg-download
   - --talk-name=org.freedesktop.Notifications
   - --talk-name=org.freedesktop.portal.Secret
+  - --talk-name=org.freedesktop.portal.Background
+  - --talk-name=org.kde.StatusNotifierWatcher  -- system tray (KDE)
+  - --talk-name=org.ayatana.StatusNotifierWatcher  -- system tray (GNOME/Unity)
 modules:
   - name: plasma-web
     buildsystem: simple
