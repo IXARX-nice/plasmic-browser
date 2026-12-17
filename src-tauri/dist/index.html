@@ -1,0 +1,1478 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Plazm Browser</title>
+<style>
+:root{
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --radius: 10px;
+  --chrome-h: 92px;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--fg);
+  font-size:13px;
+  overflow:hidden;
+  user-select:none;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+svg{display:block;flex:none}
+
+/* ---------- Thèmes ---------- */
+[data-theme="light"]{
+  --bg:#eef0f4; --bg2:#f7f8fa; --panel:#ffffff; --field:#ffffff;
+  --fg:#15181d; --dim:#6a7280; --line:rgba(15,20,30,.10);
+  --accent:#3b6ef5; --accent-fg:#ffffff; --hover:rgba(15,20,30,.06);
+  --sel:rgba(59,110,245,.12); --shadow:0 18px 50px rgba(15,20,30,.18);
+  --scrim:rgba(20,25,35,.28); --tab:#e3e6ec;
+}
+[data-theme="dark"]{
+  --bg:#15171c; --bg2:#1a1d23; --panel:#22262e; --field:#2a2f38;
+  --fg:#eef1f6; --dim:#9aa4b4; --line:rgba(255,255,255,.10);
+  --accent:#5b8cff; --accent-fg:#08101f; --hover:rgba(255,255,255,.07);
+  --sel:rgba(91,140,255,.18); --shadow:0 18px 60px rgba(0,0,0,.55);
+  --scrim:rgba(0,0,0,.45); --tab:#1b1e24;
+}
+[data-theme="midnight"]{
+  --bg:#0a1020; --bg2:#0d1526; --panel:#111a31; --field:#16203a;
+  --fg:#e6ecff; --dim:#8fa0c4; --line:rgba(140,170,255,.14);
+  --accent:#6f9bff; --accent-fg:#06101f; --hover:rgba(120,160,255,.10);
+  --sel:rgba(111,155,255,.20); --shadow:0 20px 60px rgba(0,0,0,.6);
+  --scrim:rgba(2,6,18,.55); --tab:#0e1528;
+}
+[data-theme="ocean"]{
+  --bg:#e9f4f6; --bg2:#f3fafb; --panel:#ffffff; --field:#f4fbfc;
+  --fg:#0d2a33; --dim:#5c7b84; --line:rgba(13,60,70,.12);
+  --accent:#0e8ea8; --accent-fg:#ffffff; --hover:rgba(14,142,168,.10);
+  --sel:rgba(14,142,168,.14); --shadow:0 18px 50px rgba(6,50,60,.20);
+  --scrim:rgba(6,50,60,.25); --tab:#dcedf0;
+}
+[data-theme="forest"]{
+  --bg:#eef5ee; --bg2:#f6fbf6; --panel:#ffffff; --field:#f6fbf6;
+  --fg:#14301c; --dim:#5f7a66; --line:rgba(20,70,35,.12);
+  --accent:#2f8f52; --accent-fg:#ffffff; --hover:rgba(47,143,82,.10);
+  --sel:rgba(47,143,82,.14); --shadow:0 18px 50px rgba(10,50,25,.20);
+  --scrim:rgba(10,50,25,.25); --tab:#dfeddf;
+}
+[data-theme="sunset"]{
+  --bg:#fff2ea; --bg2:#fff8f3; --panel:#fffaf7; --field:#ffffff;
+  --fg:#3a1f16; --dim:#8a6a5c; --line:rgba(120,60,30,.12);
+  --accent:#e2603c; --accent-fg:#ffffff; --hover:rgba(226,96,60,.10);
+  --sel:rgba(226,96,60,.14); --shadow:0 18px 50px rgba(80,30,10,.18);
+  --scrim:rgba(80,30,10,.25); --tab:#fbe4d8;
+}
+[data-theme="rose"]{
+  --bg:#fdf0f5; --bg2:#fff7fa; --panel:#ffffff; --field:#ffffff;
+  --fg:#3a1c2a; --dim:#8a6072; --line:rgba(120,40,70,.12);
+  --accent:#d6336c; --accent-fg:#ffffff; --hover:rgba(214,51,108,.10);
+  --sel:rgba(214,51,108,.14); --shadow:0 18px 50px rgba(90,20,45,.18);
+  --scrim:rgba(90,20,45,.25); --tab:#f9dbe7;
+}
+[data-theme="nord"]{
+  --bg:#2e3440; --bg2:#333a47; --panel:#3b4252; --field:#434c5e;
+  --fg:#eceff4; --dim:#a3adc0; --line:rgba(236,239,244,.12);
+  --accent:#88c0d0; --accent-fg:#1c222c; --hover:rgba(136,192,208,.12);
+  --sel:rgba(136,192,208,.18); --shadow:0 18px 50px rgba(10,14,20,.5);
+  --scrim:rgba(10,14,20,.5); --tab:#343b49;
+}
+[data-theme="dracula"]{
+  --bg:#282a36; --bg2:#2d303d; --panel:#343746; --field:#3c4052;
+  --fg:#f8f8f2; --dim:#a8adc4; --line:rgba(248,248,242,.12);
+  --accent:#bd93f9; --accent-fg:#1c1730; --hover:rgba(189,147,249,.14);
+  --sel:rgba(189,147,249,.20); --shadow:0 18px 50px rgba(10,10,20,.5);
+  --scrim:rgba(10,10,20,.5); --tab:#2f3240;
+}
+[data-theme="sepia"]{
+  --bg:#f4ecdc; --bg2:#f9f3e8; --panel:#fdf7ea; --field:#fffdf7;
+  --fg:#3a3024; --dim:#7d6d58; --line:rgba(90,70,40,.14);
+  --accent:#9a6b3f; --accent-fg:#ffffff; --hover:rgba(154,107,63,.10);
+  --sel:rgba(154,107,63,.14); --shadow:0 18px 50px rgba(60,45,25,.20);
+  --scrim:rgba(60,45,25,.25); --tab:#ecdfc9;
+}
+[data-theme="mono"]{
+  --bg:#f2f2f2; --bg2:#fafafa; --panel:#ffffff; --field:#ffffff;
+  --fg:#111111; --dim:#6f6f6f; --line:rgba(0,0,0,.14);
+  --accent:#111111; --accent-fg:#ffffff; --hover:rgba(0,0,0,.06);
+  --sel:rgba(0,0,0,.08); --shadow:0 18px 50px rgba(0,0,0,.22);
+  --scrim:rgba(0,0,0,.30); --tab:#e4e4e4;
+}
+[data-theme="neon"]{
+  --bg:#07070f; --bg2:#0b0b16; --panel:#10101c; --field:#151527;
+  --fg:#e9ecff; --dim:#8b8fb8; --line:rgba(120,130,255,.18);
+  --accent:#00e5ff; --accent-fg:#001318; --hover:rgba(0,229,255,.10);
+  --sel:rgba(0,229,255,.16); --shadow:0 0 60px rgba(0,229,255,.18);
+  --scrim:rgba(0,0,10,.6); --tab:#0d0d19;
+}
+[data-theme="sakura"]{
+  --bg:#fdf3f8; --bg2:#fff9fc; --panel:#ffffff; --field:#ffffff;
+  --fg:#3a2230; --dim:#8c6a7c; --line:rgba(120,50,80,.12);
+  --accent:#e56b9a; --accent-fg:#ffffff; --hover:rgba(229,107,154,.10);
+  --sel:rgba(229,107,154,.14); --shadow:0 18px 50px rgba(90,30,55,.18);
+  --scrim:rgba(90,30,55,.22); --tab:#f9dfea;
+}
+[data-theme="coffee"]{
+  --bg:#241a14; --bg2:#291e17; --panel:#31231b; --field:#3a2a21;
+  --fg:#f0e2d4; --dim:#b39c89; --line:rgba(240,226,212,.12);
+  --accent:#c98a5b; --accent-fg:#231710; --hover:rgba(201,138,91,.14);
+  --sel:rgba(201,138,91,.20); --shadow:0 18px 50px rgba(12,7,4,.55);
+  --scrim:rgba(12,7,4,.55); --tab:#2b1f18;
+}
+
+/* ---------- Chrome ---------- */
+#shell{height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--bg2),var(--bg));transition:opacity .2s}
+body.onb #shell{opacity:0;pointer-events:none}
+#tabbar{height:40px;display:flex;align-items:flex-end;gap:4px;padding:6px 8px 0}
+#tabs{display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;flex:1;align-items:flex-end}
+#tabs::-webkit-scrollbar{display:none}
+.tab{
+  height:32px;display:flex;align-items:center;gap:7px;padding:0 6px 0 9px;
+  border:0;border-radius:9px 9px 0 0;background:transparent;color:var(--dim);
+  min-width:104px;max-width:210px;flex:1 1 160px;
+  white-space:nowrap;overflow:hidden;position:relative;
+  transition:background .12s,color .12s;
+}
+.tab:hover{background:var(--hover);color:var(--fg)}
+.tab.active{background:var(--panel);color:var(--fg);box-shadow:0 1px 0 var(--panel),0 0 0 1px var(--line)}
+.tab .fav{
+  width:16px;height:16px;border-radius:5px;flex:none;display:grid;place-items:center;
+  font-size:9px;font-weight:700;color:#fff;text-transform:uppercase;
+}
+.tab .ttl{flex:1;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+.tab .x{
+  width:18px;height:18px;border:0;border-radius:5px;background:transparent;color:var(--dim);
+  display:grid;place-items:center;font-size:15px;line-height:1;flex:none;opacity:0;
+}
+.tab:hover .x,.tab.active .x{opacity:1}
+.tab .x:hover{background:var(--hover);color:var(--fg)}
+.tab.loading .fav{animation:spin 1s linear infinite}
+.grow{flex:1}
+#toolbar{height:52px;display:flex;align-items:center;gap:5px;padding:0 10px}
+.icon-btn{
+  width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:8px;
+  background:transparent;color:var(--fg);flex:none;position:relative;
+}
+.icon-btn:hover{background:var(--hover)}
+.icon-btn:active{transform:scale(.96)}
+.icon-btn.dot::after{
+  content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;
+  background:#ff4d4f;box-shadow:0 0 0 2px var(--bg);
+}
+#omnibox{
+  flex:1;display:flex;align-items:center;gap:7px;height:34px;padding:0 6px 0 11px;
+  background:var(--field);border:1px solid var(--line);border-radius:10px;
+  transition:border-color .15s,box-shadow .15s;
+}
+#omnibox:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--sel)}
+#lock{color:var(--dim);display:grid;place-items:center}
+#lock.insecure{color:#e2a33c}
+#url{
+  flex:1;border:0;background:transparent;outline:none;color:var(--fg);
+  font-size:13.5px;letter-spacing:.1px;user-select:text;min-width:0;
+}
+#url::placeholder{color:var(--dim)}
+#btn-bookmark{width:26px;height:26px;border-radius:6px}
+#btn-bookmark.on{color:#f5b301}
+#btn-reload.loading svg{animation:spin .9s linear infinite}
+
+/* ---------- Toast ---------- */
+#toast{
+  position:fixed;top:8px;left:50%;transform:translate(-50%,-8px);z-index:200;
+  background:var(--panel);border:1px solid var(--line);color:var(--fg);
+  padding:6px 14px;border-radius:999px;font-size:12px;box-shadow:var(--shadow);
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
+  max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- Overlay / panneaux ---------- */
+#overlay{position:fixed;left:0;right:0;bottom:0;top:var(--chrome-h);z-index:50;display:flex;flex-direction:column}
+#overlay[hidden]{display:none}
+#overlay.onboarding{top:0}
+#overlay .scrim{position:absolute;inset:0;background:var(--scrim);backdrop-filter:blur(3px)}
+#overlay.onboarding .scrim{background:
+  radial-gradient(900px 500px at 20% 10%, rgba(91,140,255,.20), transparent 60%),
+  radial-gradient(800px 500px at 85% 85%, rgba(168,85,247,.16), transparent 60%),
+  var(--bg);backdrop-filter:none}
+.sheet{
+  position:relative;z-index:1;width:min(820px,calc(100% - 44px));margin:22px auto;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  box-shadow:var(--shadow);max-height:calc(100vh - 140px);
+  display:flex;flex-direction:column;overflow:hidden;
+  animation:pop .16s ease;
+}
+.sheet-head{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}
+.sheet-head h2{margin:0;font-size:15px;font-weight:600;flex:1;letter-spacing:.1px}
+.sheet-body{padding:2px 16px 16px;overflow:auto;user-select:text}
+.sheet-body::-webkit-scrollbar{width:10px}
+.sheet-body::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px;border:3px solid var(--panel)}
+.sheet-foot{display:flex;gap:8px;justify-content:flex-end;padding:10px 16px 14px;border-top:1px solid var(--line)}
+.suggest-sheet{width:min(720px,calc(100% - 44px));margin-top:14px}
+.sug-list{display:flex;flex-direction:column;padding:6px}
+.sug{
+  display:flex;align-items:center;gap:12px;padding:9px 12px;border:0;border-radius:9px;
+  background:transparent;color:var(--fg);text-align:left;width:100%;
+}
+.sug:hover,.sug.sel{background:var(--sel)}
+.sug-kind{
+  width:26px;height:26px;border-radius:7px;display:grid;place-items:center;flex:none;
+  background:var(--hover);color:var(--dim);font-size:13px;
+}
+.sug-text{display:flex;flex-direction:column;gap:1px;min-width:0}
+.sug-title{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sug-url{font-size:11.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{padding:26px 18px;text-align:center;color:var(--dim);font-size:13px}
+
+.menu{display:flex;flex-direction:column;padding:4px}
+.menu button{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;border-radius:9px;
+  background:transparent;color:var(--fg);text-align:left;width:100%;
+}
+.menu button:hover{background:var(--hover)}
+.menu button svg{color:var(--dim)}
+.menu kbd{margin-left:auto;color:var(--dim);font-family:var(--font);font-size:11px}
+.menu .sep{height:1px;background:var(--line);margin:6px 10px}
+
+.list{display:flex;flex-direction:column;gap:2px}
+.row{display:flex;align-items:center;gap:8px;border-radius:9px;padding:2px}
+.row:hover{background:var(--hover)}
+.row-main{
+  flex:1;display:flex;flex-direction:column;gap:2px;border:0;background:transparent;
+  text-align:left;padding:7px 9px;border-radius:8px;min-width:0;
+}
+.row-title{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-url{font-size:11.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-meta{font-size:11px;color:var(--dim);margin-left:auto;flex:none;padding-right:8px}
+.row-x{
+  width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:var(--dim);
+  display:grid;place-items:center;flex:none;margin-right:4px;font-size:16px;
+}
+.row-x:hover{background:var(--hover);color:var(--fg)}
+.fav-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none;margin:0 4px 0 8px}
+
+/* ---------- Thèmes (grille) ---------- */
+.theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:10px;padding:4px 0 2px}
+.theme-card{
+  display:flex;flex-direction:column;gap:7px;padding:8px;border-radius:11px;
+  border:1px solid var(--line);background:var(--bg2);text-align:left;color:var(--fg);
+}
+.theme-card:hover{border-color:var(--accent)}
+.theme-card.sel{outline:2px solid var(--accent);outline-offset:1px}
+.swatch{
+  display:block;height:56px;border-radius:8px;background:var(--bg);
+  border:1px solid var(--line);position:relative;overflow:hidden;
+}
+.swatch .bar{position:absolute;left:10px;border-radius:4px;background:var(--accent)}
+.swatch .b1{top:12px;width:58%;height:8px}
+.swatch .b2{top:26px;width:78%;height:5px;background:var(--dim);opacity:.7}
+.swatch .b3{top:37px;width:44%;height:5px;background:var(--fg);opacity:.55}
+.theme-name{font-size:12px;padding-left:2px;color:var(--fg)}
+
+/* ---------- Formulaires ---------- */
+.field{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+.field>span{font-size:12px;color:var(--dim)}
+.field select{
+  height:36px;border-radius:9px;border:1px solid var(--line);background:var(--field);
+  padding:0 10px;outline:none;
+}
+.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--sel)}
+.check{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:13px}
+.check input{width:16px;height:16px;margin-top:1px;accent-color:var(--accent)}
+.check small{display:block;color:var(--dim);font-size:11.5px;margin-top:2px;line-height:1.4}
+.section-title{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+.btn{
+  height:34px;padding:0 14px;border-radius:9px;border:1px solid var(--line);
+  background:var(--panel);color:var(--fg);
+}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.danger{color:#e5484d;border-color:rgba(229,72,77,.35)}
+.btn:disabled{opacity:.5;cursor:default}
+.line{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.line:last-child{border-bottom:0}
+.line .v{margin-left:auto;color:var(--dim);font-size:12px}
+.upd-notes{white-space:pre-wrap;color:var(--dim);font-size:12.5px;line-height:1.55;margin:8px 0 4px}
+.upd-state{font-size:13px;padding:10px 0}
+.upd-state.err{color:#e5484d}
+
+/* ---------- Onboarding ---------- */
+#overlay.onboarding{overflow:auto}
+.onb-wrap{
+  position:relative;z-index:1;min-height:100%;max-width:1120px;margin:0 auto;
+  display:grid;grid-template-columns:minmax(300px,.9fr) minmax(420px,1.1fr);
+  align-items:center;gap:24px;padding:44px 48px;
+}
+.onb-visual{display:grid;place-items:center;min-height:320px}
+.orb{
+  width:min(260px,38vw);aspect-ratio:1;border-radius:50%;
+  background:conic-gradient(from 0deg,#7c5cff,#2f6bff,#00d4ff,#a855f7,#ff5c8a,#7c5cff);
+  filter:blur(1px) saturate(1.15);
+  animation:spin 18s linear infinite,orbIn .9s cubic-bezier(.2,.9,.2,1) both;
+  position:relative;
+}
+.orb::before{
+  content:"";position:absolute;inset:-14%;border-radius:50%;
+  background:radial-gradient(circle,rgba(110,140,255,.45),transparent 65%);
+  animation:glow 4.5s ease-in-out infinite;
+}
+.orb::after{
+  content:"";position:absolute;inset:16%;border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.85),rgba(255,255,255,0) 42%);
+  mix-blend-mode:screen;opacity:.7;
+}
+.onb-main{max-width:600px;animation:fadeUp .5s ease both}
+.onb-badge{
+  display:inline-flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--dim);border:1px solid var(--line);
+  padding:4px 9px;border-radius:999px;margin-bottom:14px;
+}
+.onb-main h1{
+  font-size:clamp(24px,3.2vw,36px);line-height:1.12;letter-spacing:-.02em;
+  margin:0 0 10px;font-weight:650;
+}
+.onb-sub{color:var(--dim);font-size:14px;line-height:1.55;margin:0 0 22px;max-width:520px}
+.onb-body{min-height:236px;animation:fadeUp .35s ease both}
+.onb-body h3{margin:0 0 12px;font-size:13px;font-weight:600;letter-spacing:.02em}
+.onb-body .hint{color:var(--dim);font-size:12px;margin:-6px 0 12px}
+.onb-nav{display:flex;gap:10px;align-items:center;margin-top:18px}
+.onb-nav .grow{flex:1}
+.dots{display:flex;gap:6px;margin-top:18px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:background .2s,width .2s}
+.dots i.on{background:var(--accent);width:18px;border-radius:3px}
+.lang-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lang-btn{
+  display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:9px;
+  border:1px solid var(--line);background:var(--bg2);text-align:left;color:var(--fg);
+}
+.lang-btn:hover{border-color:var(--accent)}
+.lang-btn.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--sel)}
+.lang-btn b{font-weight:600;font-size:13px}
+.lang-btn span{margin-left:auto;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.fatal{padding:40px;font-size:14px;color:#e5484d;white-space:pre-wrap}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.995)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}}
+@keyframes orbIn{from{opacity:0;transform:scale(.82)}}
+@keyframes glow{50%{opacity:.55;transform:scale(1.05)}}
+
+@media (max-width:880px){
+  .onb-wrap{grid-template-columns:1fr;padding:28px 22px;gap:6px}
+  .onb-visual{min-height:0;margin-bottom:6px}
+  .orb{width:120px}
+  .onb-main h1{font-size:24px}
+  .onb-body{min-height:0}
+}
+@media (max-width:620px){
+  .lang-grid{grid-template-columns:1fr}
+  .theme-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
+}
+
+</style>
+</head>
+<body>
+<div id="shell">
+  <div id="tabbar">
+    <div id="tabs" role="tablist"></div>
+    <button id="btn-newtab" class="icon-btn" title="New tab" aria-label="New tab">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <div class="grow"></div>
+  </div>
+  <div id="toolbar">
+    <button id="btn-back" class="icon-btn" title="Back">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <button id="btn-forward" class="icon-btn" title="Forward">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+    <button id="btn-reload" class="icon-btn" title="Reload">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/></svg>
+    </button>
+    <div id="omnibox">
+      <span id="lock">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      </span>
+      <input id="url" type="text" spellcheck="false" autocomplete="off" placeholder="Search or enter address">
+      <button id="btn-bookmark" class="icon-btn" title="Bookmark">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>
+      </button>
+    </div>
+    <button id="btn-menu" class="icon-btn" title="Menu">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+    </button>
+  </div>
+</div>
+<div id="overlay" hidden><div class="scrim"></div><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
+<script>
+const I18N = {
+en:{
+  "tagline":"Fast, light, private.",
+  "theme.system":"System","theme.light":"Light","theme.dark":"Dark",
+  "onb.welcome":"Thanks for choosing Plazm Browser",
+  "onb.sub":"A fast, light browser that respects your memory and your privacy.",
+  "onb.lang":"Choose your language","onb.theme":"Pick a theme",
+  "onb.themeSub":"You can change it anytime in Settings.",
+  "onb.prefs":"A few last choices","onb.prefsSub":"These settings can be changed later.",
+  "onb.next":"Continue","onb.back":"Back","onb.finish":"Start browsing",
+  "onb.autoUpdate":"Check for updates automatically",
+  "onb.autoUpdateHint":"Only update checks are sent — no telemetry, ever.",
+  "onb.search":"Default search engine",
+  "tabs.new":"New tab",
+  "nav.back":"Back","nav.forward":"Forward","nav.reload":"Reload","nav.bookmark":"Bookmark","nav.menu":"Menu",
+  "omni.placeholder":"Search or enter address",
+  "menu.newTab":"New tab","menu.history":"History","menu.bookmarks":"Bookmarks",
+  "menu.settings":"Settings","menu.updates":"Updates","menu.about":"About","menu.quit":"Quit",
+  "history.empty":"No history yet.","history.clear":"Clear history",
+  "bookmarks.empty":"No bookmarks yet.",
+  "settings.appearance":"Appearance","settings.language":"Language","settings.search":"Search engine",
+  "settings.autoUpdate":"Automatic update checks","settings.version":"Version",
+  "updates.check":"Check for updates","updates.checking":"Checking…","updates.current":"Installed version",
+  "updates.uptodate":"You are up to date.","updates.available":"Version {v} is available.",
+  "updates.download":"Download","updates.downloading":"Downloading…",
+  "updates.ready":"Update downloaded and verified.","updates.install":"Install and restart",
+  "updates.installing":"Installing…","updates.error":"Update failed: {e}","updates.notes":"What's new",
+  "about.desc":"A fast, light browser built on Tauri and WebView2. One native webview per tab, a local chrome, no telemetry.",
+  "about.website":"Project on GitHub",
+  "newtab.title":"New tab","newtab.search":"Search the web","newtab.hint":"Press Ctrl+L to type an address","newtab.quick":"Favorites",
+  "common.close":"Close","common.cancel":"Cancel",
+  "toast.bookmarked":"Bookmark added","toast.unbookmarked":"Bookmark removed","toast.updateAvailable":"Update available"
+},
+fr:{
+  "tagline":"Rapide, léger, privé.",
+  "theme.system":"Système","theme.light":"Clair","theme.dark":"Sombre",
+  "onb.welcome":"Merci d'avoir choisi Plazm Browser",
+  "onb.sub":"Un navigateur rapide et léger, qui respecte votre mémoire et votre vie privée.",
+  "onb.lang":"Choisissez votre langue","onb.theme":"Choisissez un thème",
+  "onb.themeSub":"Vous pourrez en changer à tout moment dans les réglages.",
+  "onb.prefs":"Quelques derniers choix","onb.prefsSub":"Ces réglages restent modifiables plus tard.",
+  "onb.next":"Continuer","onb.back":"Retour","onb.finish":"Commencer à naviguer",
+  "onb.autoUpdate":"Vérifier les mises à jour automatiquement",
+  "onb.autoUpdateHint":"Seules les vérifications de mise à jour sont envoyées — aucune télémétrie.",
+  "onb.search":"Moteur de recherche par défaut",
+  "tabs.new":"Nouvel onglet",
+  "nav.back":"Précédent","nav.forward":"Suivant","nav.reload":"Recharger","nav.bookmark":"Favori","nav.menu":"Menu",
+  "omni.placeholder":"Rechercher ou saisir une adresse",
+  "menu.newTab":"Nouvel onglet","menu.history":"Historique","menu.bookmarks":"Favoris",
+  "menu.settings":"Réglages","menu.updates":"Mises à jour","menu.about":"À propos","menu.quit":"Quitter",
+  "history.empty":"Aucun historique pour le moment.","history.clear":"Effacer l'historique",
+  "bookmarks.empty":"Aucun favori pour le moment.",
+  "settings.appearance":"Apparence","settings.language":"Langue","settings.search":"Moteur de recherche",
+  "settings.autoUpdate":"Vérification automatique des mises à jour","settings.version":"Version",
+  "updates.check":"Vérifier les mises à jour","updates.checking":"Vérification…","updates.current":"Version installée",
+  "updates.uptodate":"Vous êtes à jour.","updates.available":"La version {v} est disponible.",
+  "updates.download":"Télécharger","updates.downloading":"Téléchargement…",
+  "updates.ready":"Mise à jour téléchargée et vérifiée.","updates.install":"Installer et redémarrer",
+  "updates.installing":"Installation…","updates.error":"Échec de la mise à jour : {e}","updates.notes":"Nouveautés",
+  "about.desc":"Un navigateur rapide et léger, construit sur Tauri et WebView2. Une webview native par onglet, un chrome local, aucune télémétrie.",
+  "about.website":"Le projet sur GitHub",
+  "newtab.title":"Nouvel onglet","newtab.search":"Rechercher sur le web","newtab.hint":"Appuyez sur Ctrl+L pour saisir une adresse","newtab.quick":"Favoris",
+  "common.close":"Fermer","common.cancel":"Annuler",
+  "toast.bookmarked":"Favori ajouté","toast.unbookmarked":"Favori retiré","toast.updateAvailable":"Mise à jour disponible"
+},
+ru:{
+  "tagline":"Быстро, легко, приватно.",
+  "theme.system":"Системная","theme.light":"Светлая","theme.dark":"Тёмная",
+  "onb.welcome":"Спасибо, что выбрали Plazm Browser",
+  "onb.sub":"Быстрый и лёгкий браузер, который бережёт память и вашу приватность.",
+  "onb.lang":"Выберите язык","onb.theme":"Выберите тему",
+  "onb.themeSub":"Её можно сменить в любой момент в настройках.",
+  "onb.prefs":"Последние штрихи","onb.prefsSub":"Эти настройки можно изменить позже.",
+  "onb.next":"Продолжить","onb.back":"Назад","onb.finish":"Начать работу",
+  "onb.autoUpdate":"Проверять обновления автоматически",
+  "onb.autoUpdateHint":"Отправляются только запросы обновлений — никакой телеметрии.",
+  "onb.search":"Поисковая система по умолчанию",
+  "tabs.new":"Новая вкладка",
+  "nav.back":"Назад","nav.forward":"Вперёд","nav.reload":"Обновить","nav.bookmark":"В закладки","nav.menu":"Меню",
+  "omni.placeholder":"Поиск или адрес",
+  "menu.newTab":"Новая вкладка","menu.history":"История","menu.bookmarks":"Закладки",
+  "menu.settings":"Настройки","menu.updates":"Обновления","menu.about":"О браузере","menu.quit":"Выйти",
+  "history.empty":"История пока пуста.","history.clear":"Очистить историю",
+  "bookmarks.empty":"Закладок пока нет.",
+  "settings.appearance":"Внешний вид","settings.language":"Язык","settings.search":"Поисковая система",
+  "settings.autoUpdate":"Автоматическая проверка обновлений","settings.version":"Версия",
+  "updates.check":"Проверить обновления","updates.checking":"Проверка…","updates.current":"Установленная версия",
+  "updates.uptodate":"У вас последняя версия.","updates.available":"Доступна версия {v}.",
+  "updates.download":"Скачать","updates.downloading":"Загрузка…",
+  "updates.ready":"Обновление загружено и проверено.","updates.install":"Установить и перезапустить",
+  "updates.installing":"Установка…","updates.error":"Ошибка обновления: {e}","updates.notes":"Что нового",
+  "about.desc":"Быстрый и лёгкий браузер на Tauri и WebView2. Одна нативная webview на вкладку, локальный интерфейс, никакой телеметрии.",
+  "about.website":"Проект на GitHub",
+  "newtab.title":"Новая вкладка","newtab.search":"Поиск в интернете","newtab.hint":"Нажмите Ctrl+L, чтобы ввести адрес","newtab.quick":"Избранное",
+  "common.close":"Закрыть","common.cancel":"Отмена",
+  "toast.bookmarked":"Закладка добавлена","toast.unbookmarked":"Закладка удалена","toast.updateAvailable":"Доступно обновление"
+},
+it:{
+  "tagline":"Veloce, leggero, privato.",
+  "theme.system":"Sistema","theme.light":"Chiaro","theme.dark":"Scuro",
+  "onb.welcome":"Grazie per aver scelto Plazm Browser",
+  "onb.sub":"Un browser veloce e leggero, che rispetta la memoria e la privacy.",
+  "onb.lang":"Scegli la lingua","onb.theme":"Scegli un tema",
+  "onb.themeSub":"Puoi cambiarlo quando vuoi nelle impostazioni.",
+  "onb.prefs":"Ultime scelte","onb.prefsSub":"Queste impostazioni si possono cambiare in seguito.",
+  "onb.next":"Continua","onb.back":"Indietro","onb.finish":"Inizia a navigare",
+  "onb.autoUpdate":"Controlla gli aggiornamenti automaticamente",
+  "onb.autoUpdateHint":"Vengono inviati solo i controlli di aggiornamento — nessuna telemetria.",
+  "onb.search":"Motore di ricerca predefinito",
+  "tabs.new":"Nuova scheda",
+  "nav.back":"Indietro","nav.forward":"Avanti","nav.reload":"Ricarica","nav.bookmark":"Segnalibro","nav.menu":"Menu",
+  "omni.placeholder":"Cerca o inserisci un indirizzo",
+  "menu.newTab":"Nuova scheda","menu.history":"Cronologia","menu.bookmarks":"Segnalibri",
+  "menu.settings":"Impostazioni","menu.updates":"Aggiornamenti","menu.about":"Informazioni","menu.quit":"Esci",
+  "history.empty":"Nessuna cronologia.","history.clear":"Cancella cronologia",
+  "bookmarks.empty":"Nessun segnalibro.",
+  "settings.appearance":"Aspetto","settings.language":"Lingua","settings.search":"Motore di ricerca",
+  "settings.autoUpdate":"Controllo automatico degli aggiornamenti","settings.version":"Versione",
+  "updates.check":"Controlla aggiornamenti","updates.checking":"Controllo…","updates.current":"Versione installata",
+  "updates.uptodate":"Sei aggiornato.","updates.available":"La versione {v} è disponibile.",
+  "updates.download":"Scarica","updates.downloading":"Download…",
+  "updates.ready":"Aggiornamento scaricato e verificato.","updates.install":"Installa e riavvia",
+  "updates.installing":"Installazione…","updates.error":"Aggiornamento non riuscito: {e}","updates.notes":"Novità",
+  "about.desc":"Un browser veloce e leggero basato su Tauri e WebView2. Una webview nativa per scheda, chrome locale, nessuna telemetria.",
+  "about.website":"Il progetto su GitHub",
+  "newtab.title":"Nuova scheda","newtab.search":"Cerca sul web","newtab.hint":"Premi Ctrl+L per inserire un indirizzo","newtab.quick":"Preferiti",
+  "common.close":"Chiudi","common.cancel":"Annulla",
+  "toast.bookmarked":"Segnalibro aggiunto","toast.unbookmarked":"Segnalibro rimosso","toast.updateAvailable":"Aggiornamento disponibile"
+},
+es:{
+  "tagline":"Rápido, ligero, privado.",
+  "theme.system":"Sistema","theme.light":"Claro","theme.dark":"Oscuro",
+  "onb.welcome":"Gracias por elegir Plazm Browser",
+  "onb.sub":"Un navegador rápido y ligero que respeta tu memoria y tu privacidad.",
+  "onb.lang":"Elige tu idioma","onb.theme":"Elige un tema",
+  "onb.themeSub":"Puedes cambiarlo cuando quieras en Ajustes.",
+  "onb.prefs":"Últimos ajustes","onb.prefsSub":"Puedes cambiar esto más adelante.",
+  "onb.next":"Continuar","onb.back":"Atrás","onb.finish":"Empezar a navegar",
+  "onb.autoUpdate":"Buscar actualizaciones automáticamente",
+  "onb.autoUpdateHint":"Solo se envían comprobaciones de actualización; nunca telemetría.",
+  "onb.search":"Buscador predeterminado",
+  "tabs.new":"Nueva pestaña",
+  "nav.back":"Atrás","nav.forward":"Adelante","nav.reload":"Recargar","nav.bookmark":"Marcador","nav.menu":"Menú",
+  "omni.placeholder":"Buscar o escribir una dirección",
+  "menu.newTab":"Nueva pestaña","menu.history":"Historial","menu.bookmarks":"Marcadores",
+  "menu.settings":"Ajustes","menu.updates":"Actualizaciones","menu.about":"Acerca de","menu.quit":"Salir",
+  "history.empty":"Todavía no hay historial.","history.clear":"Borrar historial",
+  "bookmarks.empty":"Todavía no hay marcadores.",
+  "settings.appearance":"Apariencia","settings.language":"Idioma","settings.search":"Buscador",
+  "settings.autoUpdate":"Comprobación automática de actualizaciones","settings.version":"Versión",
+  "updates.check":"Buscar actualizaciones","updates.checking":"Comprobando…","updates.current":"Versión instalada",
+  "updates.uptodate":"Estás al día.","updates.available":"La versión {v} está disponible.",
+  "updates.download":"Descargar","updates.downloading":"Descargando…",
+  "updates.ready":"Actualización descargada y verificada.","updates.install":"Instalar y reiniciar",
+  "updates.installing":"Instalando…","updates.error":"Error de actualización: {e}","updates.notes":"Novedades",
+  "about.desc":"Un navegador rápido y ligero basado en Tauri y WebView2. Una webview nativa por pestaña, interfaz local, sin telemetría.",
+  "about.website":"El proyecto en GitHub",
+  "newtab.title":"Nueva pestaña","newtab.search":"Buscar en la web","newtab.hint":"Pulsa Ctrl+L para escribir una dirección","newtab.quick":"Favoritos",
+  "common.close":"Cerrar","common.cancel":"Cancelar",
+  "toast.bookmarked":"Marcador añadido","toast.unbookmarked":"Marcador eliminado","toast.updateAvailable":"Actualización disponible"
+},
+de:{
+  "tagline":"Schnell, leicht, privat.",
+  "theme.system":"System","theme.light":"Hell","theme.dark":"Dunkel",
+  "onb.welcome":"Danke, dass du Plazm Browser gewählt hast",
+  "onb.sub":"Ein schneller, leichter Browser, der Arbeitsspeicher und Privatsphäre respektiert.",
+  "onb.lang":"Wähle deine Sprache","onb.theme":"Wähle ein Theme",
+  "onb.themeSub":"Du kannst es jederzeit in den Einstellungen ändern.",
+  "onb.prefs":"Letzte Einstellungen","onb.prefsSub":"Diese Einstellungen lassen sich später ändern.",
+  "onb.next":"Weiter","onb.back":"Zurück","onb.finish":"Loslegen",
+  "onb.autoUpdate":"Automatisch nach Updates suchen",
+  "onb.autoUpdateHint":"Es werden nur Update-Abfragen gesendet — keine Telemetrie.",
+  "onb.search":"Standard-Suchmaschine",
+  "tabs.new":"Neuer Tab",
+  "nav.back":"Zurück","nav.forward":"Vorwärts","nav.reload":"Neu laden","nav.bookmark":"Lesezeichen","nav.menu":"Menü",
+  "omni.placeholder":"Suchen oder Adresse eingeben",
+  "menu.newTab":"Neuer Tab","menu.history":"Verlauf","menu.bookmarks":"Lesezeichen",
+  "menu.settings":"Einstellungen","menu.updates":"Updates","menu.about":"Über","menu.quit":"Beenden",
+  "history.empty":"Noch kein Verlauf.","history.clear":"Verlauf löschen",
+  "bookmarks.empty":"Noch keine Lesezeichen.",
+  "settings.appearance":"Darstellung","settings.language":"Sprache","settings.search":"Suchmaschine",
+  "settings.autoUpdate":"Automatische Update-Prüfung","settings.version":"Version",
+  "updates.check":"Nach Updates suchen","updates.checking":"Prüfe…","updates.current":"Installierte Version",
+  "updates.uptodate":"Du bist auf dem neuesten Stand.","updates.available":"Version {v} ist verfügbar.",
+  "updates.download":"Herunterladen","updates.downloading":"Wird heruntergeladen…",
+  "updates.ready":"Update heruntergeladen und geprüft.","updates.install":"Installieren und neu starten",
+  "updates.installing":"Installation…","updates.error":"Update fehlgeschlagen: {e}","updates.notes":"Neuerungen",
+  "about.desc":"Ein schneller, leichter Browser auf Basis von Tauri und WebView2. Eine native Webview pro Tab, lokale Oberfläche, keine Telemetrie.",
+  "about.website":"Projekt auf GitHub",
+  "newtab.title":"Neuer Tab","newtab.search":"Im Web suchen","newtab.hint":"Ctrl+L drücken, um eine Adresse einzugeben","newtab.quick":"Favoriten",
+  "common.close":"Schließen","common.cancel":"Abbrechen",
+  "toast.bookmarked":"Lesezeichen hinzugefügt","toast.unbookmarked":"Lesezeichen entfernt","toast.updateAvailable":"Update verfügbar"
+},
+pt:{
+  "tagline":"Rápido, leve, privado.",
+  "theme.system":"Sistema","theme.light":"Claro","theme.dark":"Escuro",
+  "onb.welcome":"Obrigado por escolher o Plazm Browser",
+  "onb.sub":"Um navegador rápido e leve, que respeita a memória e a privacidade.",
+  "onb.lang":"Escolha o idioma","onb.theme":"Escolha um tema",
+  "onb.themeSub":"Pode mudar a qualquer momento nas configurações.",
+  "onb.prefs":"Últimas escolhas","onb.prefsSub":"Estas opções podem ser alteradas depois.",
+  "onb.next":"Continuar","onb.back":"Voltar","onb.finish":"Começar a navegar",
+  "onb.autoUpdate":"Verificar atualizações automaticamente",
+  "onb.autoUpdateHint":"Apenas verificações de atualização são enviadas — sem telemetria.",
+  "onb.search":"Mecanismo de busca padrão",
+  "tabs.new":"Nova aba",
+  "nav.back":"Voltar","nav.forward":"Avançar","nav.reload":"Recarregar","nav.bookmark":"Favorito","nav.menu":"Menu",
+  "omni.placeholder":"Pesquisar ou digitar um endereço",
+  "menu.newTab":"Nova aba","menu.history":"Histórico","menu.bookmarks":"Favoritos",
+  "menu.settings":"Configurações","menu.updates":"Atualizações","menu.about":"Sobre","menu.quit":"Sair",
+  "history.empty":"Ainda não há histórico.","history.clear":"Limpar histórico",
+  "bookmarks.empty":"Ainda não há favoritos.",
+  "settings.appearance":"Aparência","settings.language":"Idioma","settings.search":"Mecanismo de busca",
+  "settings.autoUpdate":"Verificação automática de atualizações","settings.version":"Versão",
+  "updates.check":"Verificar atualizações","updates.checking":"Verificando…","updates.current":"Versão instalada",
+  "updates.uptodate":"Você está atualizado.","updates.available":"A versão {v} está disponível.",
+  "updates.download":"Baixar","updates.downloading":"Baixando…",
+  "updates.ready":"Atualização baixada e verificada.","updates.install":"Instalar e reiniciar",
+  "updates.installing":"Instalando…","updates.error":"Falha na atualização: {e}","updates.notes":"Novidades",
+  "about.desc":"Um navegador rápido e leve feito com Tauri e WebView2. Uma webview nativa por aba, interface local, sem telemetria.",
+  "about.website":"O projeto no GitHub",
+  "newtab.title":"Nova aba","newtab.search":"Pesquisar na web","newtab.hint":"Pressione Ctrl+L para digitar um endereço","newtab.quick":"Favoritos",
+  "common.close":"Fechar","common.cancel":"Cancelar",
+  "toast.bookmarked":"Favorito adicionado","toast.unbookmarked":"Favorito removido","toast.updateAvailable":"Atualização disponível"
+},
+pl:{
+  "tagline":"Szybko, lekko, prywatnie.",
+  "theme.system":"Systemowy","theme.light":"Jasny","theme.dark":"Ciemny",
+  "onb.welcome":"Dziękujemy za wybór Plazm Browser",
+  "onb.sub":"Szybka i lekka przeglądarka, która szanuje pamięć i prywatność.",
+  "onb.lang":"Wybierz język","onb.theme":"Wybierz motyw",
+  "onb.themeSub":"Możesz go zmienić w ustawieniach.",
+  "onb.prefs":"Ostatnie ustawienia","onb.prefsSub":"Te opcje możesz zmienić później.",
+  "onb.next":"Dalej","onb.back":"Wstecz","onb.finish":"Zacznij przeglądać",
+  "onb.autoUpdate":"Automatycznie sprawdzaj aktualizacje",
+  "onb.autoUpdateHint":"Wysyłane są tylko zapytania o aktualizacje — bez telemetrii.",
+  "onb.search":"Domyślna wyszukiwarka",
+  "tabs.new":"Nowa karta",
+  "nav.back":"Wstecz","nav.forward":"Dalej","nav.reload":"Odśwież","nav.bookmark":"Zakładka","nav.menu":"Menu",
+  "omni.placeholder":"Szukaj lub wpisz adres",
+  "menu.newTab":"Nowa karta","menu.history":"Historia","menu.bookmarks":"Zakładki",
+  "menu.settings":"Ustawienia","menu.updates":"Aktualizacje","menu.about":"O programie","menu.quit":"Zakończ",
+  "history.empty":"Historia jest pusta.","history.clear":"Wyczyść historię",
+  "bookmarks.empty":"Brak zakładek.",
+  "settings.appearance":"Wygląd","settings.language":"Język","settings.search":"Wyszukiwarka",
+  "settings.autoUpdate":"Automatyczne sprawdzanie aktualizacji","settings.version":"Wersja",
+  "updates.check":"Sprawdź aktualizacje","updates.checking":"Sprawdzanie…","updates.current":"Zainstalowana wersja",
+  "updates.uptodate":"Masz najnowszą wersję.","updates.available":"Dostępna jest wersja {v}.",
+  "updates.download":"Pobierz","updates.downloading":"Pobieranie…",
+  "updates.ready":"Aktualizacja pobrana i zweryfikowana.","updates.install":"Zainstaluj i uruchom ponownie",
+  "updates.installing":"Instalowanie…","updates.error":"Błąd aktualizacji: {e}","updates.notes":"Nowości",
+  "about.desc":"Szybka i lekka przeglądarka oparta na Tauri i WebView2. Jedna natywna webview na kartę, lokalny interfejs, bez telemetrii.",
+  "about.website":"Projekt na GitHubie",
+  "newtab.title":"Nowa karta","newtab.search":"Szukaj w sieci","newtab.hint":"Naciśnij Ctrl+L, aby wpisać adres","newtab.quick":"Ulubione",
+  "common.close":"Zamknij","common.cancel":"Anuluj",
+  "toast.bookmarked":"Dodano zakładkę","toast.unbookmarked":"Usunięto zakładkę","toast.updateAvailable":"Dostępna aktualizacja"
+},
+tr:{
+  "tagline":"Hızlı, hafif, gizli.",
+  "theme.system":"Sistem","theme.light":"Açık","theme.dark":"Koyu",
+  "onb.welcome":"Plazm Browser'ı seçtiğiniz için teşekkürler",
+  "onb.sub":"Belleğe ve gizliliğe saygı duyan hızlı ve hafif bir tarayıcı.",
+  "onb.lang":"Dilinizi seçin","onb.theme":"Bir tema seçin",
+  "onb.themeSub":"Ayarlardan istediğiniz zaman değiştirebilirsiniz.",
+  "onb.prefs":"Son tercihler","onb.prefsSub":"Bu ayarları daha sonra değiştirebilirsiniz.",
+  "onb.next":"Devam","onb.back":"Geri","onb.finish":"Gezinmeye başla",
+  "onb.autoUpdate":"Güncellemeleri otomatik denetle",
+  "onb.autoUpdateHint":"Yalnızca güncelleme istekleri gönderilir — telemetri yok.",
+  "onb.search":"Varsayılan arama motoru",
+  "tabs.new":"Yeni sekme",
+  "nav.back":"Geri","nav.forward":"İleri","nav.reload":"Yenile","nav.bookmark":"Yer imi","nav.menu":"Menü",
+  "omni.placeholder":"Ara veya adres gir",
+  "menu.newTab":"Yeni sekme","menu.history":"Geçmiş","menu.bookmarks":"Yer imleri",
+  "menu.settings":"Ayarlar","menu.updates":"Güncellemeler","menu.about":"Hakkında","menu.quit":"Çıkış",
+  "history.empty":"Henüz geçmiş yok.","history.clear":"Geçmişi temizle",
+  "bookmarks.empty":"Henüz yer imi yok.",
+  "settings.appearance":"Görünüm","settings.language":"Dil","settings.search":"Arama motoru",
+  "settings.autoUpdate":"Otomatik güncelleme denetimi","settings.version":"Sürüm",
+  "updates.check":"Güncellemeleri denetle","updates.checking":"Denetleniyor…","updates.current":"Kurulu sürüm",
+  "updates.uptodate":"Güncelsiniz.","updates.available":"{v} sürümü mevcut.",
+  "updates.download":"İndir","updates.downloading":"İndiriliyor…",
+  "updates.ready":"Güncelleme indirildi ve doğrulandı.","updates.install":"Kur ve yeniden başlat",
+  "updates.installing":"Kuruluyor…","updates.error":"Güncelleme başarısız: {e}","updates.notes":"Yenilikler",
+  "about.desc":"Tauri ve WebView2 üzerine kurulu hızlı ve hafif bir tarayıcı. Sekme başına bir yerel webview, yerel arayüz, telemetri yok.",
+  "about.website":"GitHub'da proje",
+  "newtab.title":"Yeni sekme","newtab.search":"Web'de ara","newtab.hint":"Adres yazmak için Ctrl+L'ye basın","newtab.quick":"Sık kullanılanlar",
+  "common.close":"Kapat","common.cancel":"İptal",
+  "toast.bookmarked":"Yer imi eklendi","toast.unbookmarked":"Yer imi kaldırıldı","toast.updateAvailable":"Güncelleme mevcut"
+},
+zh:{
+  "tagline":"快速、轻量、私密。",
+  "theme.system":"跟随系统","theme.light":"浅色","theme.dark":"深色",
+  "onb.welcome":"感谢选择 Plazm Browser",
+  "onb.sub":"快速轻量的浏览器，尊重你的内存和隐私。",
+  "onb.lang":"选择语言","onb.theme":"选择主题",
+  "onb.themeSub":"随时可以在设置中更改。",
+  "onb.prefs":"最后几项设置","onb.prefsSub":"这些设置以后仍可更改。",
+  "onb.next":"继续","onb.back":"返回","onb.finish":"开始浏览",
+  "onb.autoUpdate":"自动检查更新",
+  "onb.autoUpdateHint":"只发送更新检查请求 — 绝无遥测。",
+  "onb.search":"默认搜索引擎",
+  "tabs.new":"新标签页",
+  "nav.back":"后退","nav.forward":"前进","nav.reload":"重新加载","nav.bookmark":"书签","nav.menu":"菜单",
+  "omni.placeholder":"搜索或输入地址",
+  "menu.newTab":"新标签页","menu.history":"历史记录","menu.bookmarks":"书签",
+  "menu.settings":"设置","menu.updates":"更新","menu.about":"关于","menu.quit":"退出",
+  "history.empty":"暂无历史记录。","history.clear":"清除历史记录",
+  "bookmarks.empty":"暂无书签。",
+  "settings.appearance":"外观","settings.language":"语言","settings.search":"搜索引擎",
+  "settings.autoUpdate":"自动检查更新","settings.version":"版本",
+  "updates.check":"检查更新","updates.checking":"正在检查…","updates.current":"已安装版本",
+  "updates.uptodate":"已是最新版本。","updates.available":"版本 {v} 可用。",
+  "updates.download":"下载","updates.downloading":"正在下载…",
+  "updates.ready":"更新已下载并验证。","updates.install":"安装并重启",
+  "updates.installing":"正在安装…","updates.error":"更新失败：{e}","updates.notes":"更新内容",
+  "about.desc":"基于 Tauri 和 WebView2 的快速轻量浏览器。每个标签页一个原生 webview，本地界面，无遥测。",
+  "about.website":"GitHub 项目",
+  "newtab.title":"新标签页","newtab.search":"搜索网络","newtab.hint":"按 Ctrl+L 输入地址","newtab.quick":"收藏",
+  "common.close":"关闭","common.cancel":"取消",
+  "toast.bookmarked":"已添加书签","toast.unbookmarked":"已移除书签","toast.updateAvailable":"有可用更新"
+},
+ja:{
+  "tagline":"速く、軽く、プライベート。",
+  "theme.system":"システム","theme.light":"ライト","theme.dark":"ダーク",
+  "onb.welcome":"Plazm Browser をお選びいただきありがとうございます",
+  "onb.sub":"メモリとプライバシーを大切にする、高速で軽量なブラウザです。",
+  "onb.lang":"言語を選択","onb.theme":"テーマを選択",
+  "onb.themeSub":"設定でいつでも変更できます。",
+  "onb.prefs":"最後の設定","onb.prefsSub":"これらの設定は後で変更できます。",
+  "onb.next":"続ける","onb.back":"戻る","onb.finish":"ブラウジングを開始",
+  "onb.autoUpdate":"アップデートを自動で確認",
+  "onb.autoUpdateHint":"送信されるのはアップデート確認のみ — テレメトリーはありません。",
+  "onb.search":"既定の検索エンジン",
+  "tabs.new":"新しいタブ",
+  "nav.back":"戻る","nav.forward":"進む","nav.reload":"再読み込み","nav.bookmark":"ブックマーク","nav.menu":"メニュー",
+  "omni.placeholder":"検索またはアドレスを入力",
+  "menu.newTab":"新しいタブ","menu.history":"履歴","menu.bookmarks":"ブックマーク",
+  "menu.settings":"設定","menu.updates":"アップデート","menu.about":"Plazm Browser について","menu.quit":"終了",
+  "history.empty":"履歴はまだありません。","history.clear":"履歴を消去",
+  "bookmarks.empty":"ブックマークはまだありません。",
+  "settings.appearance":"外観","settings.language":"言語","settings.search":"検索エンジン",
+  "settings.autoUpdate":"アップデートの自動確認","settings.version":"バージョン",
+  "updates.check":"アップデートを確認","updates.checking":"確認中…","updates.current":"インストール済みバージョン",
+  "updates.uptodate":"最新です。","updates.available":"バージョン {v} が利用可能です。",
+  "updates.download":"ダウンロード","updates.downloading":"ダウンロード中…",
+  "updates.ready":"アップデートをダウンロードして検証しました。","updates.install":"インストールして再起動",
+  "updates.installing":"インストール中…","updates.error":"アップデートに失敗しました: {e}","updates.notes":"新機能",
+  "about.desc":"Tauri と WebView2 で作られた高速で軽量なブラウザ。タブごとにネイティブ webview、ローカル UI、テレメトリーなし。",
+  "about.website":"GitHub のプロジェクト",
+  "newtab.title":"新しいタブ","newtab.search":"ウェブを検索","newtab.hint":"Ctrl+L でアドレスを入力","newtab.quick":"お気に入り",
+  "common.close":"閉じる","common.cancel":"キャンセル",
+  "toast.bookmarked":"ブックマークを追加しました","toast.unbookmarked":"ブックマークを削除しました","toast.updateAvailable":"アップデートがあります"
+}
+};
+const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+
+const $ = (sel) => document.querySelector(sel);
+const overlay = $("#overlay");
+const sheetEl = $("#sheet");
+const urlInput = $("#url");
+
+const LANGS = [["en","English"],["fr","Français"],["ru","Русский"],["it","Italiano"],["es","Español"],["de","Deutsch"],["pt","Português"],["pl","Polski"],["tr","Türkçe"],["zh","中文"],["ja","日本語"]];
+const ENGINES = [["duckduckgo","DuckDuckGo"],["google","Google"],["bing","Bing"],["startpage","Startpage"],["brave","Brave Search"],["qwant","Qwant"],["ecosia","Ecosia"],["yandex","Yandex"]];
+const THEMES = [
+  {id:"system",key:"theme.system"},{id:"light",key:"theme.light"},{id:"dark",key:"theme.dark"},
+  {id:"midnight",name:"Midnight"},{id:"ocean",name:"Ocean"},{id:"forest",name:"Forest"},
+  {id:"sunset",name:"Sunset"},{id:"rose",name:"Rosé"},{id:"nord",name:"Nord"},
+  {id:"dracula",name:"Dracula"},{id:"sepia",name:"Sepia"},{id:"mono",name:"Mono"},
+  {id:"neon",name:"Neon"},{id:"sakura",name:"Sakura"},{id:"coffee",name:"Coffee"}
+];
+const REPO_URL = "https://github.com/IXARX-nice/plasmic-browser";
+const TITLES = {"#btn-newtab":"tabs.new","#btn-back":"nav.back","#btn-forward":"nav.forward","#btn-reload":"nav.reload","#btn-bookmark":"nav.bookmark","#btn-menu":"nav.menu"};
+
+const ICONS = {
+  plus:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  close:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  star:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',
+  download:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>',
+  info:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+  power:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>',
+  globe:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
+  history:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>'
+};
+
+const S = {
+  tabs: [], activeId: null,
+  settings: { theme:"system", language:"fr", searchEngine:"duckduckgo", autoUpdate:true, onboardingDone:false },
+  version: "", bookmarks: new Set(), overlay: null, suggest: [], sel: -1,
+  update: null, updateBusy: false, updateError: null, updatePath: null, downloading: false,
+  onbStep: 0, onb: null, updateChecked: false
+};
+
+function t(key, vars){
+  const dict = I18N[S.settings.language] || I18N.en;
+  let text = dict[key] ?? I18N.en[key] ?? key;
+  if (vars) for (const k of Object.keys(vars)) text = text.replaceAll("{" + k + "}", vars[k]);
+  return text;
+}
+function esc(value){
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function icon(name){ return ICONS[name] || ""; }
+function activeTab(){ return S.tabs.find((tab) => tab.id === S.activeId) || null; }
+function hostOf(url){
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return ""; }
+}
+function isLocalUrl(url){ return !url || url.startsWith("tauri://") || /^https?:\/\/tauri\.localhost(\/|$)/.test(url); }
+function displayUrl(url){ return isLocalUrl(url) ? "" : url; }
+function hue(text){
+  let h = 0;
+  for (const c of text) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return h;
+}
+function detectLang(){
+  const l = (navigator.language || "en").slice(0, 2).toLowerCase();
+  return Object.prototype.hasOwnProperty.call(I18N, l) ? l : "en";
+}
+function resolvedTheme(){
+  const theme = S.settings.theme || "system";
+  if (theme !== "system") return theme;
+  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+function applyTheme(){
+  document.documentElement.dataset.theme = resolvedTheme();
+  document.documentElement.dataset.themeChoice = S.settings.theme || "system";
+}
+function applyLang(){
+  document.documentElement.lang = S.settings.language || "en";
+  urlInput.placeholder = t("omni.placeholder");
+  for (const sel of Object.keys(TITLES)) {
+    const el = $(sel);
+    if (el) el.title = t(TITLES[sel]);
+  }
+  renderTabs();
+  syncChrome();
+}
+function renderTabs(){
+  const el = $("#tabs");
+  if (!el) return;
+  el.innerHTML = "";
+  for (const tab of S.tabs) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tab" + (tab.active ? " active" : "") + (tab.loading ? " loading" : "");
+    btn.setAttribute("role", "tab");
+    btn.setAttribute("aria-selected", tab.active ? "true" : "false");
+    const local = isLocalUrl(tab.url);
+    const host = local ? "" : hostOf(tab.url);
+    const label = local ? t("newtab.title") : (tab.title || host || tab.url);
+    const fav = document.createElement("span");
+    fav.className = "fav";
+    fav.textContent = (host || "P").slice(0, 1).toUpperCase();
+    fav.style.background = "hsl(" + hue(host || "plazm") + " 62% 46%)";
+    const ttl = document.createElement("span");
+    ttl.className = "ttl";
+    ttl.textContent = label;
+    const x = document.createElement("span");
+    x.className = "x";
+    x.textContent = "×";
+    x.title = t("common.close");
+    x.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      invoke("close_tab", { id: tab.id }).catch((err) => toast(String(err)));
+    });
+    btn.append(fav, ttl, x);
+    btn.addEventListener("click", () => {
+      if (!tab.active) invoke("activate_tab", { id: tab.id }).catch((err) => toast(String(err)));
+    });
+    el.append(btn);
+  }
+}
+function syncChrome(){
+  const tab = S.tabs.find((item) => item.active) || S.tabs.find((item) => item.id === S.activeId) || null;
+  S.activeId = tab ? tab.id : null;
+  if (S.overlay !== "suggest") urlInput.value = tab ? displayUrl(tab.url) : "";
+  const star = $("#btn-bookmark");
+  if (star) star.classList.toggle("on", !!(tab && S.bookmarks.has(tab.url)));
+  const rl = $("#btn-reload");
+  if (rl) rl.classList.toggle("loading", !!(tab && tab.loading));
+  const lock = $("#lock");
+  if (lock) lock.classList.toggle("insecure", !!(tab && tab.url.startsWith("http://")));
+}
+let toastTimer = 0;
+function toast(message){
+  const el = $("#toast");
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+}
+function cycleTab(delta){
+  if (S.tabs.length < 2) return;
+  const idx = S.tabs.findIndex((tab) => tab.id === S.activeId);
+  const next = (idx + delta + S.tabs.length) % S.tabs.length;
+  invoke("activate_tab", { id: S.tabs[next].id }).catch(() => {});
+}
+function hideOverlay(){
+  S.overlay = null;
+  overlay.hidden = true;
+  overlay.className = "overlay";
+  sheetEl.innerHTML = "";
+  sheetEl.className = "sheet";
+  document.body.classList.remove("onb");
+  syncChrome();
+}
+async function closeOverlay(){
+  if (!S.overlay) return;
+  hideOverlay();
+  try { await invoke("set_panel", { open: false }); } catch (e) {}
+}
+async function openPanel(kind){
+  const wasOpen = !!S.overlay;
+  S.overlay = kind;
+  document.body.classList.remove("onb");
+  overlay.hidden = false;
+  overlay.className = "overlay";
+  if (!wasOpen) {
+    try { await invoke("set_panel", { open: true }); } catch (e) {}
+  }
+}
+function showSheet(title, body, cls){
+  sheetEl.className = "sheet" + (cls ? " " + cls : "");
+  sheetEl.innerHTML =
+    '<div class="sheet-head"><h2>' + esc(title) + '</h2>' +
+    '<button class="icon-btn" id="sheet-close" title="' + esc(t("common.close")) + '">' + icon("close") + '</button></div>' +
+    '<div class="sheet-body">' + body + '</div>';
+  const close = sheetEl.querySelector("#sheet-close");
+  if (close) close.onclick = () => closeOverlay();
+}
+
+/* ---------- Suggestions ---------- */
+function renderSuggest(){
+  sheetEl.className = "sheet suggest-sheet";
+  const rows = S.suggest.map((s, i) =>
+    '<button class="sug' + (i === S.sel ? " sel" : "") + '" data-i="' + i + '">' +
+      '<span class="sug-kind">' + (s.kind === "bookmark" ? "★" : "↺") + '</span>' +
+      '<span class="sug-text"><span class="sug-title">' + esc(s.title || s.url) + '</span>' +
+      '<span class="sug-url">' + esc(s.url) + '</span></span></button>'
+  ).join("");
+  sheetEl.innerHTML = rows ? '<div class="sug-list">' + rows + '</div>' : '<div class="empty">' + esc(t("history.empty")) + '</div>';
+  sheetEl.querySelectorAll(".sug").forEach((el) => {
+    el.addEventListener("mousedown", (ev) => ev.preventDefault());
+    el.addEventListener("click", () => {
+      const s = S.suggest[Number(el.dataset.i)];
+      if (s) navigateTo(s.url);
+    });
+  });
+  const sel = sheetEl.querySelector(".sug.sel");
+  if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: "nearest" });
+}
+async function refreshSuggest(){
+  try { S.suggest = await invoke("suggest", { query: urlInput.value.trim() }); }
+  catch (e) { S.suggest = []; }
+  S.sel = -1;
+  renderSuggest();
+}
+async function openSuggest(){
+  await openPanel("suggest");
+  sheetEl.className = "sheet suggest-sheet";
+  sheetEl.innerHTML = "";
+  await refreshSuggest();
+}
+async function navigateTo(text){
+  const value = (text || "").trim();
+  if (!value) return;
+  const tab = activeTab();
+  hideOverlay();
+  try {
+    if (tab) await invoke("navigate", { id: tab.id, input: value });
+    else await invoke("new_tab", { url: value });
+  } catch (e) {
+    try { await invoke("set_panel", { open: false }); } catch (err) {}
+    toast(String(e));
+  }
+  if (document.activeElement === urlInput) urlInput.blur();
+}
+
+/* ---------- Menu ---------- */
+async function openMenu(){
+  await openPanel("menu");
+  const item = (act, ic, key, kbd) =>
+    '<button data-act="' + act + '">' + icon(ic) + '<span>' + esc(t(key)) + '</span>' + (kbd ? '<kbd>' + kbd + '</kbd>' : '') + '</button>';
+  const body = '<div class="menu">' +
+    item("newtab", "plus", "menu.newTab", "Ctrl+T") +
+    item("history", "history", "menu.history", "Ctrl+H") +
+    item("bookmarks", "star", "menu.bookmarks", "Ctrl+Shift+O") +
+    item("settings", "gear", "menu.settings", "Ctrl+,") +
+    item("updates", "download", "menu.updates", "") +
+    item("about", "info", "menu.about", "") +
+    '<div class="sep"></div>' +
+    item("quit", "power", "menu.quit", "") +
+    '</div>';
+  showSheet("Plazm Browser", body);
+  sheetEl.querySelectorAll(".menu button").forEach((btn) => {
+    btn.onclick = () => menuAction(btn.dataset.act);
+  });
+}
+async function menuAction(act){
+  if (act === "newtab") { hideOverlay(); try { await invoke("new_tab", { url: null }); } catch (e) { toast(String(e)); } }
+  else if (act === "history") await openHistory();
+  else if (act === "bookmarks") await openBookmarks();
+  else if (act === "settings") await openSettings();
+  else if (act === "updates") await openUpdates();
+  else if (act === "about") await openAbout();
+  else if (act === "quit") { try { await invoke("quit_app"); } catch (e) {} }
+}
+
+/* ---------- Historique ---------- */
+async function openHistory(){
+  await openPanel("history");
+  let rows = [];
+  try { rows = await invoke("history_list"); } catch (e) {}
+  const body = rows.length
+    ? '<div class="list">' + rows.map((h) =>
+        '<div class="row"><button class="row-main" data-url="' + esc(h.url) + '">' +
+        '<span class="row-title">' + esc(h.title || h.url) + '</span>' +
+        '<span class="row-url">' + esc(h.url) + '</span></button>' +
+        '<span class="row-meta">' + esc(new Date(h.visitedAt).toLocaleString()) + '</span></div>'
+      ).join("") + '</div>' +
+      '<div class="sheet-foot" style="margin-top:12px;border-radius:9px;border:1px solid var(--line)"><button class="btn danger" id="hist-clear">' + esc(t("history.clear")) + '</button></div>'
+    : '<div class="empty">' + esc(t("history.empty")) + '</div>';
+  showSheet(t("menu.history"), body);
+  sheetEl.querySelectorAll(".row-main").forEach((el) => { el.onclick = () => navigateTo(el.dataset.url); });
+  const clear = sheetEl.querySelector("#hist-clear");
+  if (clear) clear.onclick = async () => {
+    try { await invoke("history_clear"); } catch (e) {}
+    openHistory();
+  };
+}
+
+/* ---------- Favoris ---------- */
+async function openBookmarks(){
+  await openPanel("bookmarks");
+  let rows = [];
+  try { rows = await invoke("bookmarks_list"); S.bookmarks = new Set(rows.map((b) => b.url)); } catch (e) {}
+  const body = rows.length
+    ? '<div class="list">' + rows.map((b) =>
+        '<div class="row"><span class="fav-dot"></span>' +
+        '<button class="row-main" data-url="' + esc(b.url) + '"><span class="row-title">' + esc(b.title || b.url) + '</span>' +
+        '<span class="row-url">' + esc(b.url) + '</span></button>' +
+        '<button class="row-x" data-del="' + esc(b.url) + '" title="' + esc(t("common.close")) + '">×</button></div>'
+      ).join("") + '</div>'
+    : '<div class="empty">' + esc(t("bookmarks.empty")) + '</div>';
+  showSheet(t("menu.bookmarks"), body);
+  sheetEl.querySelectorAll(".row-main").forEach((el) => { el.onclick = () => navigateTo(el.dataset.url); });
+  sheetEl.querySelectorAll(".row-x").forEach((el) => {
+    el.onclick = async () => {
+      const url = el.dataset.del;
+      try { await invoke("bookmark_remove", { url }); } catch (e) {}
+      S.bookmarks.delete(url);
+      if (S.overlay === "bookmarks") openBookmarks();
+      syncChrome();
+    };
+  });
+}
+
+/* ---------- Réglages ---------- */
+function themeCards(selected){
+  return '<div class="theme-grid">' + THEMES.map((th) => {
+    const swatchTheme = th.id === "system" ? resolvedTheme() : th.id;
+    const label = th.key ? t(th.key) : th.name;
+    return '<button class="theme-card' + (th.id === selected ? " sel" : "") + '" data-id="' + th.id + '">' +
+      '<span class="swatch" data-theme="' + swatchTheme + '"><span class="bar b1"></span><span class="bar b2"></span><span class="bar b3"></span></span>' +
+      '<span class="theme-name">' + esc(label) + '</span></button>';
+  }).join("") + '</div>';
+}
+function bindThemeCards(onPick){
+  sheetEl.querySelectorAll(".theme-card").forEach((card) => {
+    card.onclick = () => onPick(card.dataset.id);
+  });
+}
+function options(list, selected){
+  return list.map(([value, label]) =>
+    '<option value="' + value + '"' + (value === selected ? " selected" : "") + '>' + esc(label) + '</option>'
+  ).join("");
+}
+async function openSettings(){
+  await openPanel("settings");
+  renderSettings();
+}
+function renderSettings(){
+  const s = S.settings;
+  const body =
+    '<div class="section-title">' + esc(t("settings.appearance")) + '</div>' + themeCards(s.theme) +
+    '<div class="field"><span>' + esc(t("settings.language")) + '</span><select id="set-lang">' + options(LANGS, s.language) + '</select></div>' +
+    '<div class="field"><span>' + esc(t("settings.search")) + '</span><select id="set-engine">' + options(ENGINES, s.searchEngine) + '</select></div>' +
+    '<label class="check"><input type="checkbox" id="set-auto"' + (s.autoUpdate ? " checked" : "") + '><span>' + esc(t("settings.autoUpdate")) +
+    '<small>' + esc(t("onb.autoUpdateHint")) + '</small></span></label>' +
+    '<div class="line"><span>' + esc(t("settings.version")) + '</span><span class="v">Plazm Browser ' + esc(S.version) + '</span></div>';
+  showSheet(t("menu.settings"), body);
+  bindThemeCards(async (id) => { await updateSettings({ theme: id }); if (S.overlay === "settings") renderSettings(); });
+  const lang = $("#set-lang");
+  if (lang) lang.onchange = async () => { await updateSettings({ language: lang.value }); if (S.overlay === "settings") renderSettings(); };
+  const engine = $("#set-engine");
+  if (engine) engine.onchange = async () => { await updateSettings({ searchEngine: engine.value }); };
+  const auto = $("#set-auto");
+  if (auto) auto.onchange = async () => { await updateSettings({ autoUpdate: auto.checked }); };
+}
+async function updateSettings(patch){
+  S.settings = Object.assign({}, S.settings, patch, { onboardingDone: true });
+  applyTheme();
+  applyLang();
+  try { await invoke("save_settings", { settings: S.settings }); } catch (e) { toast(String(e)); }
+}
+
+/* ---------- À propos ---------- */
+async function openAbout(){
+  await openPanel("about");
+  const body =
+    '<p style="margin:6px 0 12px;line-height:1.6">' + esc(t("about.desc")) + '</p>' +
+    '<div class="line"><span>Plazm Browser</span><span class="v">' + esc(S.version) + '</span></div>' +
+    '<div class="line"><span>' + esc(t("about.website")) + '</span><button class="btn" id="about-repo">GitHub</button></div>';
+  showSheet(t("menu.about"), body);
+  const repo = $("#about-repo");
+  if (repo) repo.onclick = () => navigateTo(REPO_URL);
+}
+
+/* ---------- Mises à jour (OTA) ---------- */
+async function openUpdates(){
+  await openPanel("updates");
+  renderUpdates();
+  if (!S.updateChecked && !S.updateBusy) checkUpdates();
+}
+function renderUpdates(){
+  let html = '<div class="line"><span>' + esc(t("updates.current")) + '</span><span class="v">' + esc(S.version) + '</span></div>';
+  if (S.downloading || S.updateBusy) {
+    html += '<div class="upd-state">' + esc(S.downloading ? t("updates.downloading") : t("updates.checking")) + '</div>';
+  } else if (S.updateError) {
+    html += '<div class="upd-state err">' + esc(t("updates.error", { e: S.updateError })) + '</div>';
+  } else if (S.update) {
+    if (S.update.available) {
+      html += '<div class="upd-state"><strong>' + esc(t("updates.available", { v: S.update.latest })) + '</strong></div>';
+      if (S.update.notes) html += '<div class="upd-notes">' + esc(S.update.notes) + '</div>';
+      if (S.updatePath) html += '<div class="upd-state">' + esc(t("updates.ready")) + '</div>';
+    } else {
+      html += '<div class="upd-state">' + esc(t("updates.uptodate")) + '</div>';
+    }
+  }
+  html += '<div class="sheet-foot" style="border-top:1px solid var(--line);margin-top:12px;padding:12px 0 0">';
+  if (S.update && S.update.available) {
+    if (S.updatePath) html += '<button class="btn primary" id="upd-install">' + esc(t("updates.install")) + '</button>';
+    else html += '<button class="btn primary" id="upd-download"' + (S.downloading ? " disabled" : "") + '>' + esc(t("updates.download")) + '</button>';
+  }
+  html += '<button class="btn" id="upd-check"' + (S.updateBusy || S.downloading ? " disabled" : "") + '>' + esc(t("updates.check")) + '</button></div>';
+  showSheet(t("menu.updates"), html);
+  const check = $("#upd-check"); if (check) check.onclick = () => checkUpdates();
+  const dl = $("#upd-download"); if (dl) dl.onclick = () => downloadUpdate();
+  const inst = $("#upd-install"); if (inst) inst.onclick = () => installUpdate();
+}
+async function checkUpdates(){
+  S.updateBusy = true; S.updateError = null;
+  if (S.overlay === "updates") renderUpdates();
+  try { S.update = await invoke("update_check"); S.updateChecked = true; }
+  catch (e) { S.updateError = String(e); }
+  S.updateBusy = false;
+  if (S.update && S.update.available) { const m = $("#btn-menu"); if (m) m.classList.add("dot"); }
+  if (S.overlay === "updates") renderUpdates();
+}
+async function maybeAutoCheck(){
+  if (S.updateChecked) return;
+  try {
+    const info = await invoke("update_check");
+    S.update = info; S.updateChecked = true;
+    if (info.available) { const m = $("#btn-menu"); if (m) m.classList.add("dot"); }
+  } catch (e) {}
+}
+async function downloadUpdate(){
+  S.downloading = true; S.updateError = null;
+  if (S.overlay === "updates") renderUpdates();
+  try { S.updatePath = await invoke("update_download"); }
+  catch (e) { S.updateError = String(e); }
+  S.downloading = false;
+  if (S.overlay === "updates") renderUpdates();
+}
+async function installUpdate(){
+  if (!S.updatePath) return;
+  S.updateError = null;
+  try { await invoke("update_install", { path: S.updatePath }); }
+  catch (e) { S.updateError = String(e); if (S.overlay === "updates") renderUpdates(); }
+}
+/* ---------- Onboarding ---------- */
+function onboardingStepBody(){
+  if (S.onbStep === 0) {
+    const grid = '<div class="lang-grid">' + LANGS.map(([code, name]) =>
+      '<button class="lang-btn' + (S.onb.language === code ? " sel" : "") + '" data-lang="' + code + '">' +
+      '<b>' + esc(name) + '</b><span>' + code + '</span></button>'
+    ).join("") + '</div>';
+    return '<h3>' + esc(t("onb.lang")) + '</h3>' + grid;
+  }
+  if (S.onbStep === 1) {
+    return '<h3>' + esc(t("onb.theme")) + '</h3><div class="hint">' + esc(t("onb.themeSub")) + '</div>' + themeCards(S.onb.theme);
+  }
+  return '<h3>' + esc(t("onb.prefs")) + '</h3><div class="hint">' + esc(t("onb.prefsSub")) + '</div>' +
+    '<div class="field"><span>' + esc(t("onb.search")) + '</span><select id="onb-engine">' + options(ENGINES, S.onb.searchEngine) + '</select></div>' +
+    '<label class="check"><input type="checkbox" id="onb-auto"' + (S.onb.autoUpdate ? " checked" : "") + '>' +
+    '<span>' + esc(t("onb.autoUpdate")) + '<small>' + esc(t("onb.autoUpdateHint")) + '</small></span></label>';
+}
+function openOnboarding(){
+  S.onbStep = 0;
+  S.onb = {
+    theme: S.settings.theme || "system",
+    language: S.settings.language || detectLang(),
+    searchEngine: S.settings.searchEngine || "duckduckgo",
+    autoUpdate: true
+  };
+  S.settings.language = S.onb.language;
+  S.settings.theme = S.onb.theme;
+  applyTheme();
+  applyLang();
+  S.overlay = "onboarding";
+  overlay.hidden = false;
+  document.body.classList.add("onb");
+  renderOnboarding();
+}
+function renderOnboarding(){
+  const step = S.onbStep;
+  overlay.className = "overlay onboarding";
+  sheetEl.className = "onb-wrap";
+  const dots = [0, 1, 2].map((i) => '<i class="' + (i === step ? "on" : "") + '"></i>').join("");
+  sheetEl.innerHTML =
+    '<div class="onb-visual"><div class="orb"></div></div>' +
+    '<div class="onb-main">' +
+      '<div class="onb-badge">Plazm Browser · v' + esc(S.version) + '</div>' +
+      '<h1>' + esc(t("onb.welcome")) + '</h1>' +
+      '<p class="onb-sub">' + esc(t("onb.sub")) + '</p>' +
+      '<div class="onb-body">' + onboardingStepBody() + '</div>' +
+      '<div class="onb-nav">' +
+        (step > 0 ? '<button class="btn" id="onb-back">' + esc(t("onb.back")) + '</button>' : '') +
+        '<div class="grow"></div>' +
+        '<button class="btn primary" id="onb-next">' + esc(step === 2 ? t("onb.finish") : t("onb.next")) + '</button>' +
+      '</div>' +
+      '<div class="dots">' + dots + '</div>' +
+    '</div>';
+
+  const back = sheetEl.querySelector("#onb-back");
+  if (back) back.onclick = () => { if (S.onbStep > 0) { S.onbStep--; renderOnboarding(); } };
+  const next = sheetEl.querySelector("#onb-next");
+  if (next) next.onclick = () => {
+    if (S.onbStep < 2) { S.onbStep++; renderOnboarding(); }
+    else finishOnboarding();
+  };
+  sheetEl.querySelectorAll(".lang-btn").forEach((btn) => {
+    btn.onclick = () => {
+      S.onb.language = btn.dataset.lang;
+      S.settings.language = btn.dataset.lang;
+      applyLang();
+      renderOnboarding();
+    };
+  });
+  if (step === 1) {
+    bindThemeCards((id) => {
+      S.onb.theme = id;
+      S.settings.theme = id;
+      applyTheme();
+      renderOnboarding();
+    });
+  }
+  if (step === 2) {
+    const engine = sheetEl.querySelector("#onb-engine");
+    if (engine) engine.onchange = () => { S.onb.searchEngine = engine.value; };
+    const auto = sheetEl.querySelector("#onb-auto");
+    if (auto) auto.onchange = () => { S.onb.autoUpdate = auto.checked; };
+  }
+}
+async function finishOnboarding(){
+  const settings = {
+    theme: S.onb.theme,
+    language: S.onb.language,
+    searchEngine: S.onb.searchEngine,
+    autoUpdate: S.onb.autoUpdate,
+    onboardingDone: true
+  };
+  S.settings = settings;
+  applyTheme();
+  applyLang();
+  document.body.classList.remove("onb");
+  S.overlay = null;
+  overlay.hidden = true;
+  overlay.className = "overlay";
+  sheetEl.className = "sheet";
+  sheetEl.innerHTML = "";
+  try { await invoke("finish_onboarding", { settings }); }
+  catch (e) { toast(String(e)); }
+  if (settings.autoUpdate) setTimeout(maybeAutoCheck, 6000);
+}
+
+/* ---------- Barre d'adresse ---------- */
+let typingTimer = 0;
+function grabOmnibox(){
+  urlInput.focus();
+  urlInput.select();
+  openSuggest();
+}
+async function focusOmnibox(){
+  try { await invoke("focus_chrome"); } catch (e) {}
+  grabOmnibox();
+}
+urlInput.addEventListener("focus", () => { if (!S.overlay) openSuggest(); });
+urlInput.addEventListener("input", () => {
+  if (!S.overlay) { openSuggest(); return; }
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(refreshSuggest, 80);
+});
+urlInput.addEventListener("keydown", (ev) => {
+  if (ev.key === "ArrowDown") {
+    ev.preventDefault();
+    if (S.suggest.length) { S.sel = (S.sel + 1) % S.suggest.length; renderSuggest(); }
+  } else if (ev.key === "ArrowUp") {
+    ev.preventDefault();
+    if (S.suggest.length) { S.sel = (S.sel - 1 + S.suggest.length) % S.suggest.length; renderSuggest(); }
+  } else if (ev.key === "Enter") {
+    ev.preventDefault();
+    const picked = S.sel >= 0 ? S.suggest[S.sel] : null;
+    if (picked) navigateTo(picked.url);
+    else if (urlInput.value.trim()) navigateTo(urlInput.value.trim());
+  }
+});
+
+async function toggleBookmark(){
+  const tab = activeTab();
+  if (!tab) return;
+  try {
+    const on = await invoke("bookmark_toggle");
+    if (on) S.bookmarks.add(tab.url); else S.bookmarks.delete(tab.url);
+    syncChrome();
+    toast(on ? t("toast.bookmarked") : t("toast.unbookmarked"));
+  } catch (e) { toast(String(e)); }
+}
+
+$("#btn-newtab").onclick = () => { hideOverlay(); invoke("new_tab", { url: null }).catch((e) => toast(String(e))); };
+$("#btn-menu").onclick = () => openMenu();
+$("#btn-back").onclick = () => invoke("go_back").catch(() => {});
+$("#btn-forward").onclick = () => invoke("go_forward").catch(() => {});
+$("#btn-reload").onclick = () => invoke("reload").catch(() => {});
+$("#btn-bookmark").onclick = () => toggleBookmark();
+
+document.addEventListener("mousedown", (ev) => {
+  if (!S.overlay || S.overlay === "onboarding") return;
+  const el = ev.target instanceof Element ? ev.target : null;
+  if (!el) return;
+  if (el.closest("#overlay") || el.closest("#omnibox")) return;
+  closeOverlay();
+});
+
+window.addEventListener("keydown", (ev) => {
+  const ctrl = ev.ctrlKey || ev.metaKey;
+  const key = (ev.key || "").toLowerCase();
+  if (ev.key === "Escape") {
+    if (S.overlay && S.overlay !== "onboarding") {
+      ev.preventDefault();
+      urlInput.blur();
+      closeOverlay();
+    }
+    return;
+  }
+  if (ev.key === "F11") { ev.preventDefault(); invoke("toggle_fullscreen").catch(() => {}); return; }
+  if (!ctrl) {
+    if (ev.altKey && ev.key === "ArrowLeft") { ev.preventDefault(); invoke("go_back").catch(() => {}); }
+    else if (ev.altKey && ev.key === "ArrowRight") { ev.preventDefault(); invoke("go_forward").catch(() => {}); }
+    return;
+  }
+  if (S.overlay === "onboarding") return;
+  if (key === "t") {
+    ev.preventDefault();
+    hideOverlay();
+    if (ev.shiftKey) invoke("reopen_tab").catch((e) => toast(String(e)));
+    else invoke("new_tab", { url: null }).catch((e) => toast(String(e)));
+  } else if (key === "w") {
+    ev.preventDefault();
+    if (S.activeId != null) invoke("close_tab", { id: S.activeId }).catch(() => {});
+  } else if (key === "l") {
+    ev.preventDefault();
+    focusOmnibox();
+  } else if (key === "r") {
+    ev.preventDefault();
+    invoke("reload").catch(() => {});
+  } else if (key === "d") {
+    ev.preventDefault();
+    toggleBookmark();
+  } else if (key === ",") {
+    ev.preventDefault();
+    openSettings();
+  } else if (key === "h") {
+    ev.preventDefault();
+    openHistory();
+  } else if (key === "o" && ev.shiftKey) {
+    ev.preventDefault();
+    openBookmarks();
+  } else if (ev.key === "Tab") {
+    ev.preventDefault();
+    cycleTab(ev.shiftKey ? -1 : 1);
+  } else if (key === "p" && ev.shiftKey) {
+    ev.preventDefault();
+    focusOmnibox();
+  } else if (ev.key >= "1" && ev.key <= "9") {
+    const tab = S.tabs[Number(ev.key) - 1];
+    if (tab) { ev.preventDefault(); invoke("activate_tab", { id: tab.id }).catch(() => {}); }
+  } else if (ev.key === "=" || ev.key === "+") {
+    ev.preventDefault();
+    invoke("zoom_in").catch(() => {});
+  } else if (ev.key === "-") {
+    ev.preventDefault();
+    invoke("zoom_out").catch(() => {});
+  } else if (ev.key === "0") {
+    ev.preventDefault();
+    invoke("zoom_reset").catch(() => {});
+  }
+});
+
+/* ---------- Démarrage ---------- */
+(async function boot(){
+  try {
+    const info = await invoke("bootstrap");
+    S.settings = info.settings;
+    S.version = info.version;
+    if (!S.settings.language) S.settings.language = detectLang();
+    applyTheme();
+    applyLang();
+
+    try {
+      const list = await invoke("bookmarks_list");
+      S.bookmarks = new Set(list.map((b) => b.url));
+    } catch (e) {}
+
+    await listen("tabs:updated", (ev) => {
+      S.tabs = ev.payload;
+      renderTabs();
+      syncChrome();
+    });
+    await listen("settings:changed", (ev) => {
+      S.settings = ev.payload;
+      applyTheme();
+      applyLang();
+    });
+    await listen("chrome:focus", () => grabOmnibox());
+    await listen("update:status", () => {
+      if (S.overlay === "updates") renderUpdates();
+    });
+
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+      if ((S.settings.theme || "system") === "system") applyTheme();
+    });
+
+    if (!S.settings.onboardingDone) {
+      try { await invoke("set_panel", { open: true }); } catch (e) {}
+      openOnboarding();
+    } else {
+      await invoke("start_session");
+      if (S.settings.autoUpdate) setTimeout(maybeAutoCheck, 6000);
+    }
+  } catch (e) {
+    document.body.innerHTML = '<div class="fatal">Plazm Browser — ' + esc(String(e)) + '</div>';
+  }
+})();
+</script>
+</body>
+</html>

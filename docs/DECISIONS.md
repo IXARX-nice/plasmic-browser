@@ -1,0 +1,319 @@
+# Décisions d'architecture (ADR)
+
+Format court : contexte → décision → conséquences. Statuts : `proposé`,
+`accepté`, `remplacé`, `rejeté`. Toute décision validée doit être reflétée
+dans `AGENTS.md` (invariants) et `docs/PLAN.md`.
+
+---
+
+## ADR-001 — Tauri v2 + webviews natives, validé par le spike
+
+**Statut :** accepté (2026-12-12, GO conditionnel de la Phase 0)
+
+**Contexte.** Il faut un navigateur Windows + Linux, léger, avec un moteur à jour.
+Embarquer Chromium (Electron/CEF) coûte 150–250 Mo et des centaines de Mo de RAM.
+Les moteurs système sont disponibles partout : WebView2 (Windows 10/11) et
+WebKitGTK (Linux).
+
+**Décision.** Construire sur Tauri v2 + wry, avec une fenêtre native, une webview
+« chrome » et une webview de contenu par onglet.
+
+**Conséquences.**
+- Binaire et installateur légers, moteur mis à jour par l'OS (sécurité).
+- Dépendance à l'API `unstable` de Tauri → pin + crate isolé.
+- Pas de contrôle total du moteur (process model, flags, extensions).
+- Rendu dépendant de la version du runtime installé (support hétérogène).
+
+---
+
+## ADR-002 — Une webview de contenu par onglet
+
+**Statut :** accepté (validé par le spike : 10 onglets, fermeture sans fuite)
+
+**Contexte.** Réutiliser une seule webview et restaurer l'état à chaque bascule
+serait plus économe, mais détruit l'état JS, les formulaires, les lecteurs vidéo,
+et rend la bascule lente.
+
+**Décision.** Une webview par onglet non suspendu ; les onglets suspendus sont
+détruits et restaurés depuis un snapshot.
+
+**Conséquences.**
+- Bascule instantanée entre onglets chauds.
+- Coût mémoire proportionnel au nombre d'onglets chauds → politique de suspension obligatoire.
+- Positionnement/taille à gérer manuellement (pas de layout DOM).
+
+---
+
+## ADR-003 — SQLite (rusqlite, bundled) + FTS5
+
+**Statut :** proposé
+
+**Contexte.** Historique, favoris, sessions, réglages, statistiques de blocage.
+Besoin de recherche plein texte rapide et d'écritures transactionnelles.
+
+**Décision.** SQLite embarqué (`rusqlite` feature `bundled`), mode WAL, FTS5 pour
+l'historique et les favoris. Une base par profil ; base mémoire pour le privé.
+
+**Conséquences.**
+- Zéro dépendance externe, fichier unique, migrations versionnées.
+- Taille de binaire +~1,5 Mo (acceptable).
+- Attention aux écritures fréquentes : batchs et transactions.
+
+---
+
+## ADR-004 — Bloqueur : adblock-rust, deux backends
+
+**Statut :** proposé
+
+**Contexte.** WebView2 permet d'intercepter les requêtes ; WebKitGTK expose les
+content blockers déclaratifs (format Safari). Réimplémenter un moteur de filtres
+serait long et fragile.
+
+**Décision.** Une liste de filtres source (EasyList, EasyPrivacy, uBO, listes
+régionales) compilée par `adblock-rust` :
+- Windows : matching réseau natif via `AddWebResourceRequestedFilterWithRequestSourceKinds` ;
+- Linux : conversion `content-blocking` → `WebKitUserContentFilterStore` ;
+- cosmétique : injection CSS/JS au `document_start` dans les deux cas.
+
+**Conséquences.**
+- Efficacité proche de uBO sur Windows, plus limitée sur Linux (pas de scriptlets).
+- Statistiques agrégées côté Rust pour le rapport de confidentialité.
+- Mise à jour des listes = recompilation (asynchrone, jamais bloquante).
+
+---
+
+## ADR-005 — Overlays : menus natifs + fenêtres popup
+
+**Statut :** accepté (validé partiellement par le spike Windows, 2026-12-12)
+
+**Contexte.** Les webviews enfants sont des couches natives : un dropdown HTML de
+la webview chrome ne peut pas s'afficher au-dessus de la webview de contenu.
+
+**Décision.**
+1. Menus et menus contextuels : API native (`muda` via Tauri).
+2. Autocomplétion, sélecteur de profil, débordement d'onglets : fenêtre popup
+   sans décoration, positionnée sous l'ancre, fermée sur perte de focus.
+3. Pas de dropdown HTML débordant dans le chrome.
+
+**Conséquences.**
+- UX cohérente avec l'OS, pas de clipping.
+- **Validé au spike** : la popup s'affiche au-dessus du contenu, mais
+  `always_on_top(true)` à la création ne suffit pas ; il faut réaffirmer le topmost
+  après `show()` (`set_always_on_top(true)`) ou pré-créer la fenêtre au démarrage.
+- La fermeture au clic extérieur n'est pas automatique (la fenêtre overlay ne reçoit
+  pas le blur) : prévoir un hit-test / hook sur l'activation de la fenêtre principale.
+- Le focus et le cycle de vie des popups restent à tester sérieusement en Phase 1.
+- Le chrome doit exposer les ancres (rectangles) au backend.
+
+---
+
+## ADR-006 — UI : Svelte 5 + TypeScript + Vite, sans framework CSS
+
+**Statut :** proposé
+
+**Contexte.** Le chrome doit démarrer vite, consommer peu, et rester maintenable.
+React + une bibliothèque de composants coûterait cher en JS et en RAM.
+
+**Décision.** Svelte 5 (runes), TypeScript strict, Vite, CSS écrit à la main avec
+des design tokens. Icônes en sprite SVG inline. Aucune dépendance UI runtime.
+
+**Conséquences.**
+- Bundle chrome < 150 Ko gzip (objectif).
+- Moins de composants prêts à l'emploi → investissement design initial.
+- Pas de SSR (inutile ici).
+
+---
+
+## ADR-007 — Linux : Flatpak sur `org.gnome.Platform//51`, WebKitGTK 4.1
+
+**Statut :** proposé
+
+**Contexte.** Le runtime GNOME 51 fournit WebKitGTK 2.54.1 — **API 6.0 (GTK4) et
+API 4.1 (GTK3)** —, GTK 4.24, et les codecs via extension. Tauri 2.13.0/wry 0.58.2
+utilisent encore `gtk 0.19` + `webkit2gtk 3.1.0`, donc **GTK3 + WebKitGTK 4.1**.
+La migration GTK4/WebKitGTK 6.0 est mergée dans `dev` mais pas dans cette release.
+
+**Décision.** Cibler `org.gnome.Platform//51`, compiler le binaire dans le SDK,
+permettre Wayland et X11, permissions minimales, codecs via
+`org.freedesktop.Platform.codecs-extra`. Rester sur l'API 4.1 tant que Tauri ne
+publie pas la migration GTK4.
+
+**Conséquences.**
+- Pas de libadwaita/GTK4 pour la v1 Linux ; UI native limitée, mais Flatpak stable.
+- Pas de WebRTC, pas d'EME, pas de WebAuthn mesurés dans ce runtime → limites documentées.
+- Téléchargements limités à `xdg-download` (configurable).
+- Un seul format de distribution Linux (pas de `.deb` en v1).
+- Réévaluer GTK4/WebKitGTK 6.0 à chaque montée de version de Tauri.
+
+---
+
+## ADR-008 — Épingler Tauri et isoler l'API instable
+
+**Statut :** accepté (indépendant du spike)
+
+**Contexte.** `Window::add_child` est derrière la feature `unstable` ; les types
+natifs exposés par `with_webview` changent en release mineure. Une mise à jour
+automatique peut casser le build ou le comportement.
+
+**Décision.** Version exacte (`=2.x.y`) dans `Cargo.toml`, `Cargo.lock` commité,
+feature `unstable` activée uniquement dans `plasmaweb-engine`, revue manuelle de
+chaque montée de version, CI qui compile sur les deux OS.
+
+**Conséquences.**
+- Pas de correctifs de sécurité automatiques → revue mensuelle planifiée.
+- Un seul crate à adapter en cas de rupture d'API.
+
+---
+
+## ADR-009 — Aucune télémétrie, réseau minimal
+
+**Statut :** accepté
+
+**Décision.** Aucune analytics, aucun crash report automatique, aucune requête au
+démarrage. Seuls appels réseau : navigation utilisateur, mises à jour de filtres
+(opt-out), vérification de mise à jour (opt-out), favicons si activés.
+
+**Conséquences.**
+- Moins de surface d'attaque et de bruit réseau.
+- Pas de métriques d'usage : les décisions produit reposent sur les tests et les retours.
+
+---
+
+## ADR-010 — Politique de suspension des onglets
+
+**Statut :** proposé
+
+**Décision par défaut.** Suspendre après 15 min d'inactivité si plus de 8 onglets
+ouverts. Ne jamais suspendre : onglet visible, onglet épinglé, lecture audio/vidéo
+active, formulaire modifié, téléchargement en cours, onglet marqué « garder actif ».
+
+**Conséquences.**
+- Gain mémoire mesurable au-delà de 8 onglets.
+- Risque de perte d'état JS sur les apps complexes → snapshots + restauration de
+  scroll, et possibilité de désactiver la politique.
+- Ordre de grandeur mesuré au spike : ~42 Mo privés par onglet actif (site léger,
+  WebView2 158). La politique doit viser ≤ 700 Mo privés à 10 onglets.
+
+---
+
+## ADR-011 — La mémoire se mesure en octets privés (Windows) et en PSS (Linux)
+
+**Statut :** accepté (2026-12-12, issu du spike)
+
+**Contexte.** Le plan initial parlait de « RSS » et de « working set ». Le spike a
+montré un écart de ~40 % entre working set et octets privés pour exactement le même
+état (10 onglets : 968 Mo WS vs 421 Mo privés). Le working set additionne, pour
+chaque process de l'arbre WebView2, des pages physiques partagées ; il dépend du
+nombre de renderers et non de l'usage réel. Une porte de sortie basée dessus
+pénalise artificiellement les architectures multi-process.
+
+**Décision.**
+- Métrique de référence : somme des **octets privés** sur l'arbre de process de
+  l'application (`measure.ps1`), PSS sous Linux (`smem`).
+- Le working set reste mesuré et publié, mais **indicatif** : il sert à la
+  comparaison avec les autres navigateurs, jamais à valider une porte.
+- Toute mesure est publiée avec : machine, échelle DPI, version de WebView2, nombre
+  d'onglets ouverts **et actifs**, état de suspension, commit.
+- L'arbre de process se construit **depuis le PID de l'app** ; jamais par nom
+  d'image (`SearchHost.exe` et les widgets ont leur propre runtime WebView2).
+
+**Conséquences.**
+- `docs/PLAN.md` §7 exprime les cibles en octets privés, avec l'étalon Phase 0.
+- Les chiffres publiés seront plus crédibles (et plus flatteurs) que les
+  comparaisons officielles en RSS, mais ils sont méthodologiquement justes.
+- Un outil de mesure unique doit être maintenu (`bench/`, puis CI) pour éviter les
+  comparaisons entre méthodes différentes.
+
+---
+
+## ADR-012 — Chrome en HTML/CSS/JS natif pour la Phase 1 (Svelte différé)
+
+**Statut :** accepté (2026-12-16)
+
+**Contexte.** Le plan prévoyait Svelte 5 + Vite dans `ui/`. La machine de
+développement n'a ni Node.js ni npm, et le spike a prouvé qu'un chrome HTML/CSS/JS
+servi par `frontendDist` suffit. Le besoin immédiat est un produit installable et
+testable (onglets, réglages, onboarding, OTA), pas une chaîne de build front.
+
+**Décision.** Pour la Phase 1, le chrome vit dans `src-tauri/dist/index.html`
+(HTML/CSS/JS sans build, sans dépendance runtime) et la page « nouvel onglet »
+dans `src-tauri/dist/newtab.html`. `src-tauri` se compile avec `cargo` seul.
+Le passage à Svelte 5 reste la cible dès que Node.js est disponible et que le
+nombre de vues le justifie ; les commandes IPC et les événements (`tabs:updated`,
+`settings:changed`, `chrome:focus`, `update:status`, `panel:changed`) sont le
+contrat stable que Svelte consommera sans changement.
+
+**Conséquences.**
+- Aucun `npm install` / `npm run check` / vitest pour l'instant : la Definition of
+  Done est adaptée (cargo fmt/clippy/test + vérification manuelle).
+- Le chrome est chargé localement avec `withGlobalTauri: true` et une CSP explicite
+  (`'unsafe-inline'` pour le CSS et le JS du chrome) ; les pages distantes ne
+  peuvent pas invoquer les commandes (IPC distant refusé par Tauri).
+- Toute donnée distante affichée dans le chrome (titres, URL) est échappée via `esc()`.
+- Les tests UI automatisés viendront avec la bascule Svelte/Playwright.
+
+---
+
+## ADR-013 — OTA : manifeste JSON sur `main` + SHA-256 + installeur silencieux
+
+**Statut :** accepté (2026-12-16) — à durcir en Phase 4
+
+**Contexte.** Plazm Browser doit se mettre à jour sans magasin d'applications.
+Le plugin `tauri-plugin-updater` exige une clé de signature et des artefacts
+`createUpdaterArtifacts` ; la CLI de build n'est pas disponible dans tous les
+environnements de développement. Un mécanisme simple, testable et indépendant de
+la CI est nécessaire maintenant.
+
+**Décision.**
+- Manifeste public `updates/latest.json` sur la branche `main` :
+  `{ version, pubDate, notes, windows: { url, sha256, size } }`.
+- `src-tauri/src/ota.rs` : lecture du manifeste (HTTPS, timeout 12 s), comparaison
+  de versions numériques, téléchargement HTTPS uniquement, vérification SHA-256
+  obligatoire (64 caractères hex), écriture dans `app_cache_dir()/updates`, puis
+  lancement de l'installeur NSIS `/S` et sortie de l'application.
+- `update_install` n'accepte qu'un chemin canonicalisé situé sous le dossier de
+  cache `updates` (pas d'exécution arbitraire depuis le chrome).
+- La vérification automatique (6 s après le démarrage) est une option consentie à
+  l'onboarding (`autoUpdate`, activée par défaut, désactivable) : elle constitue
+  l'unique appel réseau hors navigation, conformément à ADR-009.
+- `updates/latest.json` est mis à jour par la CI de release (à créer) avec l'URL
+  de l'artefact GitHub Releases et son SHA-256.
+
+**Conséquences.**
+- Pas encore de signature Authenticode ni de signature Tauri : l'intégrité repose
+  sur HTTPS et sur la protection de la branche `main`. Ne pas distribuer hors du
+  dépôt tant que la signature n'est pas en place (voir R8 du plan).
+- Les mises à jour automatiques ne fonctionnent que sur Windows ; Linux/Flatpak
+  passera par le dépôt Flatpak.
+- Testé par tests unitaires (`is_newer`, refus des URL non HTTPS) et par
+  vérification manuelle du panneau « Mises à jour ».
+
+---
+
+## ADR-014 — Raccourcis clavier des pages distantes via le titre médié par Rust
+
+**Statut :** accepté (2026-12-16)
+
+**Contexte.** Quand une webview de contenu a le focus, le chrome ne reçoit plus les
+touches : Ctrl+L, Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+1..9 étaient inutilisables dès
+qu'on cliquait dans une page (limite identifiée par le spike). L'invariant 3
+interdit l'IPC dans les webviews de contenu.
+
+**Décision.** Un script d'initialisation est injecté dans chaque webview de contenu
+(`CONTENT_SCRIPT`). Sur les raccourcis concernés, il écrit temporairement dans
+`document.title` la valeur `\u200bPLAZM:<commande>:<horodatage>`, puis restaure le
+titre après 160 ms. Rust lit les changements de titre via
+`on_document_title_changed` ; un titre commençant par le préfixe n'est jamais
+affiché comme titre d'onglet et déclenche `dispatch()` (nouvel onglet, fermer,
+rouvrir, onglet suivant/précédent, focus barre d'adresse, zoom, ouvrir un lien).
+Pour le focus de la barre d'adresse, Rust émet `chrome:focus` vers le chrome qui
+sélectionne l'omnibox. Le clic milieu et Ctrl+clic sur un lien passent par le même
+canal (`open:<url>`).
+
+**Conséquences.**
+- Les raccourcis fonctionnent depuis n'importe quelle page sans ouvrir d'IPC.
+- Le canal est unidirectionnel et sans privilège : une page ne peut que demander
+  une action déjà permise à l'utilisateur (ouvrir un onglet, fermer, etc.).
+- Si une page réécrit son titre pendant les 160 ms, le titre restauré peut être
+  temporairement faux ; le prochain changement de titre le corrige.
+- À remplacer par un hook clavier natif quand `plasmaweb-engine` existera.

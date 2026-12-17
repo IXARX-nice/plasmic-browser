@@ -1,0 +1,36 @@
+# Build
+**/target/
+/dist
+/ui/dist
+/node_modules
+build-dir/
+**/gen/schemas/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Local data
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+logs/
+*.log
+
+# Secrets / signing
+*.p12
+*.pfx
+*.pem
+.env
+.env.*
+!.env.example
+
+# Packaging artefacts
+*.msi
+*.exe
+*.flatpak
+*.AppImage

@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plasma Web — chrome</title>
+    <style>
+      :root {
+        --bg: #f3f3f4;
+        --bg-elev: #ffffff;
+        --text: #1d1d1f;
+        --muted: #6e6e73;
+        --line: rgba(0, 0, 0, 0.1);
+        --accent: #6c5ce7;
+        --accent-soft: rgba(108, 92, 231, 0.12);
+        --tab-active: #ffffff;
+        --tab-idle: rgba(0, 0, 0, 0.035);
+        --radius: 10px;
+        --chrome-h: 96px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1c1c1e;
+          --bg-elev: #2c2c2e;
+          --text: #f5f5f7;
+          --muted: #98989d;
+          --line: rgba(255, 255, 255, 0.12);
+          --accent: #a29bfe;
+          --accent-soft: rgba(162, 155, 254, 0.16);
+          --tab-active: #3a3a3c;
+          --tab-idle: rgba(255, 255, 255, 0.04);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        height: var(--chrome-h);
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font: 13px/1.3 system-ui, "Segoe UI", -apple-system, sans-serif;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      body { display: flex; flex-direction: column; }
+
+      /* ---------- barre d'onglets ---------- */
+      .tabbar {
+        height: 40px;
+        display: flex;
+        align-items: end;
+        gap: 2px;
+        padding: 4px 8px 0 8px;
+        -webkit-app-region: drag;
+      }
+      .tab {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        min-width: 110px;
+        max-width: 210px;
+        padding: 0 8px 0 10px;
+        border-radius: 9px 9px 4px 4px;
+        background: var(--tab-idle);
+        color: var(--muted);
+        cursor: default;
+        -webkit-app-region: no-drag;
+        transition: background 120ms ease, color 120ms ease;
+      }
+      .tab:hover { background: var(--accent-soft); color: var(--text); }
+      .tab.active {
+        background: var(--tab-active);
+        color: var(--text);
+        box-shadow: 0 1px 0 var(--line);
+      }
+      .tab .dot {
+        width: 7px; height: 7px; border-radius: 50%;
+        background: var(--accent);
+        flex: none;
+        opacity: 0.85;
+      }
+      .tab .name {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 500;
+      }
+      .tab .x {
+        width: 18px; height: 18px;
+        border: 0; border-radius: 5px;
+        background: transparent;
+        color: inherit;
+        font-size: 14px; line-height: 1;
+        display: grid; place-items: center;
+        cursor: default;
+        opacity: 0.55;
+      }
+      .tab .x:hover { background: var(--line); opacity: 1; }
+      .tab .spinner {
+        width: 11px; height: 11px; flex: none;
+        border: 2px solid var(--line);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        display: none;
+      }
+      .tab.loading .spinner { display: block; animation: spin 0.8s linear infinite; }
+      .tab.loading .dot { display: none; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .newtab {
+        width: 28px; height: 28px;
+        margin-bottom: 2px;
+        border: 0; border-radius: 7px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 18px;
+        cursor: default;
+        -webkit-app-region: no-drag;
+      }
+      .newtab:hover { background: var(--accent-soft); color: var(--text); }
+      .drag-fill { flex: 1; height: 100%; -webkit-app-region: drag; }
+
+      /* ---------- barre d'outils ---------- */
+      .toolbar {
+        height: 56px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 10px;
+        -webkit-app-region: drag;
+      }
+      .nav {
+        width: 30px; height: 30px;
+        display: grid; place-items: center;
+        border: 0; border-radius: 8px;
+        background: transparent;
+        color: var(--text);
+        cursor: default;
+        -webkit-app-region: no-drag;
+        opacity: 0.8;
+      }
+      .nav:hover { background: var(--accent-soft); opacity: 1; }
+      .nav:disabled { opacity: 0.28; }
+      .nav svg { width: 17px; height: 17px; }
+
+      .address {
+        flex: 1;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--bg-elev);
+        -webkit-app-region: no-drag;
+        transition: border-color 120ms ease, box-shadow 120ms ease;
+      }
+      .address:focus-within {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+      .address .lock { width: 13px; height: 13px; opacity: 0.55; flex: none; }
+      .address input {
+        flex: 1;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        font-size: 13.5px;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      .address input::placeholder { color: var(--muted); }
+      .pill {
+        height: 34px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--bg-elev);
+        color: var(--text);
+        font: inherit;
+        font-weight: 500;
+        cursor: default;
+        -webkit-app-region: no-drag;
+        display: flex; align-items: center; gap: 7px;
+      }
+      .pill:hover { border-color: var(--accent); }
+      .pill svg { width: 14px; height: 14px; opacity: 0.7; }
+
+      /* ---------- barre d'état ---------- */
+      .status {
+        height: 0;
+        position: absolute;
+        right: 14px;
+        bottom: 4px;
+        font-size: 10.5px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="tabbar" id="tabbar">
+      <div class="drag-fill"></div>
+      <button class="newtab" id="newtab" title="Nouvel onglet (Ctrl+T)">+</button>
+    </div>
+
+    <div class="toolbar">
+      <button class="nav" id="back" title="Précédent">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button class="nav" id="forward" title="Suivant">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <button class="nav" id="reload" title="Recharger">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3.2-6.9"/><path d="M21 3v6h-6"/></svg>
+      </button>
+
+      <div class="address" id="address-wrap">
+        <svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 118 0v3"/></svg>
+        <input id="address" spellcheck="false" autocomplete="off"
+               placeholder="Rechercher ou saisir une adresse" />
+      </div>
+
+      <button class="pill" id="overlay-btn" title="Tester l'overlay natif">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+        Overlay
+      </button>
+      <button class="pill" id="focus-btn" title="Donner le focus au chrome">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        Focus chrome
+      </button>
+      <div class="status" id="status">démarrage…</div>
+    </div>
+
+    <script>
+      const invoke = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args);
+
+      const tabbar = document.getElementById("tabbar");
+      const address = document.getElementById("address");
+      const wrap = document.getElementById("address-wrap");
+      const status = document.getElementById("status");
+      const newtabBtn = document.getElementById("newtab");
+
+      let tabs = [];
+      let activeId = null;
+      let overlayOpen = false;
+
+      const esc = (s) =>
+        String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+      function render() {
+        tabbar.querySelectorAll(".tab").forEach((n) => n.remove());
+        const fill = tabbar.querySelector(".drag-fill");
+        for (const tab of tabs) {
+          const el = document.createElement("div");
+          el.className = "tab" + (tab.active ? " active" : "");
+          el.title = tab.title;
+          el.innerHTML =
+            '<span class="spinner"></span><span class="dot"></span>' +
+            '<span class="name">' + esc(tab.title) + "</span>" +
+            '<button class="x" title="Fermer">×</button>';
+          el.addEventListener("mousedown", (e) => {
+            if (e.target.classList.contains("x")) return;
+            activate(tab.id);
+          });
+          el.querySelector(".x").addEventListener("mousedown", (e) => {
+            e.stopPropagation();
+            closeTab(tab.id);
+          });
+          tabbar.insertBefore(el, fill);
+        }
+        const current = tabs.find((t) => t.active);
+        if (current) {
+          address.value = current.url;
+          document.title = current.title + " — Plasma Web";
+        }
+      }
+
+      async function refresh() {
+        tabs = await invoke("spike_list_tabs");
+        activeId = tabs.find((t) => t.active)?.id ?? null;
+        render();
+        const stats = await invoke("spike_stats");
+        status.textContent =
+          "chrome " + stats.startupMs + " ms · " + stats.tabCount + " onglets · création " +
+          (stats.creationMs.length ? stats.creationMs.join("/") + " ms" : "—");
+        const cur = tabs.find((t) => t.active);
+        document.title =
+          "PW|" + stats.startupMs + "|" + stats.tabCount + "|" + stats.creationMs.join(",") +
+          "|" + (cur ? cur.title : "");
+      }
+
+      async function addTab(url, activateIt) {
+        const tab = await invoke("spike_new_tab", { url });
+        if (activateIt) await activate(tab.id);
+        else await refresh();
+      }
+
+      async function activate(id) {
+        await invoke("spike_activate", { id });
+        await refresh();
+      }
+
+      async function closeTab(id) {
+        await invoke("spike_close", { id });
+        await refresh();
+      }
+
+      function searchUrl(input) {
+        const v = input.trim();
+        if (!v) return null;
+        if (/^[a-z][a-z0-9+.-]*:\/\//i.test(v)) return v;
+        if (v.includes(" ") || !v.includes(".")) {
+          return "https://duckduckgo.com/?q=" + encodeURIComponent(v);
+        }
+        return "https://" + v;
+      }
+
+      address.addEventListener("keydown", async (e) => {
+        if (e.key === "Enter") {
+          const url = searchUrl(address.value);
+          if (!url) return;
+          if (activeId == null) {
+            await addTab(url, true);
+          } else {
+            await invoke("spike_navigate", { id: activeId, url });
+            await refresh();
+          }
+        }
+        if (e.key === "Escape") {
+          hideOverlay();
+          address.blur();
+        }
+      });
+
+      document.addEventListener("keydown", async (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {
+          e.preventDefault();
+          address.focus();
+          address.select();
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "t") {
+          e.preventDefault();
+          addTab("https://example.com/", true);
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "w") {
+          e.preventDefault();
+          if (activeId != null) closeTab(activeId);
+        }
+        if (e.key === "Escape") hideOverlay();
+      });
+
+      newtabBtn.addEventListener("click", () => addTab("https://example.com/", true));
+
+      async function showOverlay() {
+        const r = wrap.getBoundingClientRect();
+        overlayOpen = true;
+        await invoke("spike_overlay_show", {
+          x: r.left,
+          y: r.bottom + 6,
+          w: Math.max(360, r.width),
+          h: 236,
+        });
+      }
+
+      async function hideOverlay() {
+        if (!overlayOpen) return;
+        overlayOpen = false;
+        await invoke("spike_overlay_hide");
+      }
+
+      document.getElementById("overlay-btn").addEventListener("click", () => {
+        overlayOpen ? hideOverlay() : showOverlay();
+      });
+
+      wrap.addEventListener("pointerdown", () => showOverlay());
+      address.addEventListener("focus", () => showOverlay());
+      address.addEventListener("blur", () => setTimeout(hideOverlay, 180));
+
+      document.getElementById("focus-btn").addEventListener("click", async () => {
+        await invoke("spike_focus_chrome");
+        address.focus();
+        address.select();
+      });
+
+      // Le chrome est la source des rectangles : le Rust applique set_bounds.
+      let resizeScheduled = false;
+      window.addEventListener("resize", () => {
+        if (resizeScheduled) return;
+        resizeScheduled = true;
+        requestAnimationFrame(async () => {
+          resizeScheduled = false;
+          await invoke("spike_layout", { w: window.innerWidth, h: window.innerHeight });
+        });
+      });
+
+      (async function boot() {
+        try {
+          await invoke("spike_ready");
+          await invoke("spike_layout", { w: window.innerWidth, h: window.innerHeight });
+          // Paramètre de mesure : PW_SPIKE_TABS (injecté par Rust) ou ?tabs=N&url=...
+          const params = new URLSearchParams(location.search);
+          const forced = typeof window.__SPIKE_TABS === "number" ? window.__SPIKE_TABS : null;
+          const countParam = forced != null ? String(forced) : params.get("tabs");
+          const urlParam = params.get("url") || window.__SPIKE_URL;
+          if (countParam != null) {
+            const n = Math.max(0, Math.min(24, parseInt(countParam, 10) || 0));
+            for (let i = 0; i < n; i++) {
+              await addTab(urlParam || "https://example.com/", i === n - 1);
+            }
+            if (n === 0) await refresh();
+            // Mode churn : crée puis ferme des onglets pour prouver qu'aucune
+            // webview ne reste orpheline (PW_SPIKE_CHURN=<n>).
+            const churn = window.__SPIKE_CHURN | 0;
+            if (churn > 0) {
+              const ids = [];
+              for (let i = 0; i < churn; i++) {
+                const t = await invoke("spike_new_tab", { url: urlParam || "https://example.com/" });
+                ids.push(t.id);
+              }
+              await refresh();
+              for (const id of ids) await invoke("spike_close", { id });
+              await refresh();
+              document.title =
+                "CHURN|" + churn + "|" + (await invoke("spike_list_tabs")).length;
+            }
+          } else {
+            await addTab("https://example.com/", false);
+            await addTab("https://fr.wikipedia.org/wiki/Navigateur_web", false);
+            await addTab("https://developer.mozilla.org/fr/", true);
+            await refresh();
+          }
+          status.title = "Ctrl+L / Ctrl+T / Ctrl+W dans le chrome uniquement (limite connue)";
+        } catch (err) {
+          status.textContent = "ERREUR : " + err;
+          console.error(err);
+        }
+      })();
+
+      setInterval(refresh, 3000);
+    </script>
+  </body>
+</html>

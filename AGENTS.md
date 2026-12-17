@@ -1,0 +1,292 @@
+# AGENTS.md — Plazm Browser
+
+Ce fichier est le **contrat de travail** du projet. Il doit rester vrai.
+Toute modification du code, de la structure ou du périmètre **doit** mettre à jour
+ce fichier dans le même lot de changements (voir §2).
+
+---
+
+## 1. Mission et état
+
+Construire un navigateur de tous les jours, rapide et sobre en RAM, pour
+**Windows (`setup.exe`)** et **Linux (Flatpak)**, avec une ergonomie inspirée de
+Safari. Nom du produit : **Plazm Browser** (ex-Plasma Web / Plasma Web Spike).
+Dépôt : `https://github.com/IXARX-nice/plasmic-browser` (slug GitHub existant ; le
+renommer en `plazm-browser` depuis les réglages GitHub redirigera automatiquement).
+
+**État actuel : Phase 1 — premier produit fonctionnel (v0.1.0, 2026-12-16).**
+Le spike Windows a rendu un **GO conditionnel** (voir `docs/SPIKE-RESULTS.md`) et le
+produit existe dans `src-tauri/` : onglets multi-webviews, barre d'adresse avec
+suggestions (historique + favoris), historique, favoris, zoom, plein écran,
+raccourcis clavier (chrome + contenu via titre médié par Rust), 15 thèmes, assistant
+de premier démarrage animé (« Merci d'avoir choisi Plazm Browser »), 11 langues
+(en, fr, ru, it, es, de, pt, pl, tr, zh, ja), maximisation corrigée (relayout sur
+`Resized`/`ScaleFactorChanged`) et mises à jour OTA (manifeste JSON + SHA-256).
+Le chrome est du HTML/CSS/JS natif sans étape de build (ADR-012) : Node.js n'est
+plus requis pour compiler. Restent à faire : SQLite/FTS5, blocage de publicités,
+téléchargements, suspendre/restaurer les onglets, Linux/Flatpak, signature des
+artefacts.
+
+Documents de référence, par ordre d'autorité :
+1. `AGENTS.md` (règles de travail, invariants)
+2. `docs/PLAN.md` (périmètre, phases, budgets)
+3. `docs/DECISIONS.md` (ADR)
+4. `docs/RESEARCH.md` (faits sourcés)
+
+En cas de contradiction, on corrige les documents avant d'écrire du code.
+
+---
+
+## 2. Règle de mise à jour (impérative)
+
+À **chaque** changement, dans le même commit :
+
+1. Ajouter une ligne en fin de §11 (Journal) :
+   `| AAAA-MM-JJ | résumé court | fichiers touchés | tests exécutés | impact perf |`
+2. Si le changement touche l'architecture, le périmètre ou une décision :
+   mettre à jour l'ADR concerné dans `docs/DECISIONS.md` (statut + conséquences).
+3. Si une mesure de performance change : mettre à jour le tableau des budgets
+   (`docs/PLAN.md` §7) **avec la méthode et la machine**.
+4. Si une hypothèse de recherche est invalidée : corriger `docs/RESEARCH.md`
+   (statut `[V]`/`[S]`/`[I]`/`[?]`), ne pas la laisser traîner.
+5. Si un nouveau piège est découvert : l'ajouter en §8 et, si évitable, créer un test.
+
+Ne jamais marquer une tâche terminée sans preuve (test, mesure, capture).
+
+---
+
+## 3. Carte du dépôt
+
+État réel au 2026-12-16 (les dossiers marqués `⏳` n'existent pas encore) :
+
+```
+/
+├─ AGENTS.md                 ← ce fichier
+├─ README.md
+├─ .gitignore
+├─ docs/
+│  ├─ PLAN.md
+│  ├─ RESEARCH.md
+│  ├─ DECISIONS.md
+│  ├─ SPIKE-RESULTS.md       ✅ Phase 0
+│  └─ QA.md                  ⏳ Phase 4
+├─ src-tauri/                ✅ produit v0.1.0 — Rust seul, sans étape de build
+│  ├─ src/main.rs            commandes IPC async, onglets, relayout (maximisation), raccourcis
+│  ├─ src/store.rs           réglages, historique, favoris (JSON atomique, futur SQLite)
+│  ├─ src/ota.rs             manifeste, comparaison de versions, téléchargement SHA-256, install
+│  ├─ dist/index.html        chrome : onglets, omnibox, panneaux, 15 thèmes, 11 langues, onboarding
+│  ├─ dist/newtab.html       page « nouvel onglet » locale (recherche + raccourcis)
+│  ├─ capabilities/default.json  core:default pour la fenêtre main (événements)
+│  ├─ icons/icon.ico
+│  ├─ Cargo.toml / Cargo.lock
+│  └─ tauri.conf.json        NSIS, CSP locale, withGlobalTauri
+├─ updates/latest.json       manifeste OTA publié sur la branche main
+├─ ui/                       ⏳ Svelte différé (ADR-012) — le chrome vit dans src-tauri/dist
+├─ crates/                   ⏳ Phase 2 (core, store SQLite, adblock, engine)
+├─ spike/multiwebview/       ✅ Phase 0 terminé — mesures et captures de référence
+│  ├─ src/main.rs
+│  ├─ dist/                  chrome + overlay (HTML/CSS/JS natif)
+│  ├─ measure.ps1            mémoire de l'arbre de process (privés + WS)
+│  ├─ bench-release.ps1      démarrage / création d'onglet / mémoire par N onglets
+│  └─ release-*.png          captures de référence (PrintWindow)
+├─ packaging/flatpak/        ⏳ Phase 4
+├─ bench/                    ⏳ scripts de mesure
+└─ .github/workflows/        ⏳ CI (release + publication du manifeste OTA)
+```
+
+---
+
+## 4. Invariants d'architecture
+
+Ces règles ne se négocient pas sans un ADR qui les remplace.
+
+1. **Une webview de contenu = un onglet.** Pas de réutilisation d'une vue pour
+   plusieurs onglets ; la restauration passe par un snapshot.
+2. **La webview chrome ne charge que du local.** Origine `tauri://localhost`,
+   CSP stricte, aucun contenu distant, aucun `eval` distant.
+3. **Les webviews de contenu n'ont aucune capability Tauri.** Pas d'accès IPC,
+   pas de commandes. Toute communication est médiée par Rust. Seule exception
+   contrôlée : les raccourcis clavier des pages distantes sont encodés dans
+   `document.title` avec le préfixe `\u200bPLAZM:` et lus par Rust via
+   `on_document_title_changed` (ADR-014) ; aucun autre canal n'est ouvert.
+4. **`tauri::unstable` est isolé.** Objectif : un seul crate (`plasmaweb-engine`)
+   en Phase 2. En attendant, `add_child`/`WebviewBuilder` vivent uniquement dans
+   `src-tauri/src/main.rs` (fonctions `core_*`), jamais dans le chrome ni ailleurs.
+5. **Création des webviews de contenu uniquement depuis une commande `async`.**
+   Jamais dans `setup` synchrone, un handler d'événement ou un callback de menu
+   (deadlock WebView2). Seule la webview `chrome` initiale est créée dans `setup`,
+   avant toute interaction.
+6. **Aucune opération moteur bloquante sur le thread UI.** Les appels coûteux
+   (compilation de filtres, analyse d'historique, suppression de données) partent
+   sur un worker et notifient l'UI par événement.
+7. **Toute position/taille de webview vient d'une seule source de vérité** (le
+   modèle Rust d'onglets), jamais du DOM. Le chrome envoie des rectangles, Rust
+   applique `set_bounds`.
+8. **Pas de menu déroulant HTML qui déborde du chrome.** Menus natifs ou popup
+   dédiée (ADR-005).
+9. **Toute écriture SQLite est transactionnelle et versionnée** (migrations
+   numérotées, jamais de modification destructive sans sauvegarde).
+10. **Aucune télémétrie, aucun appel réseau non déclenché par l'utilisateur.**
+11. **Les versions de Tauri/wry sont épinglées** (`=2.x.y`), `Cargo.lock` commité.
+12. **Le mode privé n'écrit rien** (hors réglages globaux) et utilise un profil
+    moteur détruit à la fermeture.
+
+---
+
+## 5. Conventions
+
+### Rust
+- Édition 2024, `rustfmt` par défaut, `clippy` sans warning en CI.
+- Erreurs : `thiserror` dans les crates, `anyhow` uniquement aux frontières binaires.
+- Pas de `unwrap()`/`expect()` sur un chemin déclenché par l'utilisateur ou le réseau.
+- Les commandes Tauri renvoient des types sérialisables explicites (`Result<T, ApiError>`).
+- Nommage : `snake_case` ; types `PascalCase` ; événements `domaine:action`
+  (`tabs:updated`, `download:progress`).
+- Tests unitaires proches du code ; tests d'intégration dans `tests/`.
+
+### Chrome web (HTML/CSS/JS natif, Phase 1 — ADR-012)
+- Chrome dans `src-tauri/dist/index.html` : HTML/CSS/JS sans étape de build, aucune dépendance runtime.
+- Échapper toute donnée distante injectée dans le DOM (`esc()`) : titres et URL viennent de pages tierces.
+- CSS en variables de design tokens (`--bg`, `--panel`, `--accent`, …) ; chaque thème redéfinit le même jeu.
+- Toute nouvelle chaîne d'interface doit être ajoutée aux 11 langues de `I18N` (repli `en`).
+- Svelte 5 (`ui/`) reste la cible à moyen terme (ADR-012) :
+
+### TypeScript / Svelte (cible différée)
+- `strict: true`, pas de `any` implicite, pas de `@ts-ignore` sans commentaire.
+- Svelte 5 : runes (`$state`, `$derived`, `$effect`), pas de stores legacy.
+- Composants en `PascalCase.svelte`, logique réutilisable dans `ui/src/lib/`.
+- Aucune dépendance UI runtime (pas de Tailwind, pas de librairie de composants).
+- CSS : variables de design tokens (`--color-*`, `--space-*`, `--radius-*`), pas de
+  valeurs magiques dispersées.
+
+### Git / commits
+- Convention : `type(scope): résumé` (`feat(engine): ...`, `fix(store): ...`,
+  `docs(plan): ...`, `chore(ci): ...`).
+- Un commit = un changement cohérent + la mise à jour d'AGENTS.md.
+- Jamais de secret, de binaire de build ou de base SQLite dans le dépôt.
+
+### Interface
+- Français par défaut, anglais en second ; toutes les chaînes passent par l'i18n.
+- Raccourcis : Ctrl+T, Ctrl+W, Ctrl+Shift+T, Ctrl+L, Ctrl+R, Ctrl+Shift+R,
+  Ctrl+Tab, Ctrl+1..9, Ctrl+D, Ctrl+Shift+A (recherche d'onglets), Ctrl+F,
+  Ctrl+Shift+P (palette), Ctrl+, (réglages), F11 (plein écran), Alt+←/→.
+- Toute action clavier doit aussi être accessible par menu ou clic.
+
+---
+
+## 6. Commandes
+
+```powershell
+# Développement (Windows)
+npm install
+npm run tauri dev
+
+# Vérifications
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+npm run check          # svelte-check + tsc
+npm run test           # vitest
+
+# Build Windows
+npm run tauri build    # -> src-tauri/target/release/bundle/nsis/*-setup.exe
+```
+
+```bash
+# Linux (dans le SDK GNOME 51 ou avec les dépendances système)
+cargo build --release
+flatpak-builder --user --install --force-clean build-dir packaging/flatpak/com.plasmaweb.Browser.yml
+```
+
+---
+
+## 7. Tests et budgets
+
+- Aucune fonctionnalité n'est « finie » sans test automatisé du cas nominal et
+  d'au moins un cas d'erreur.
+- Les budgets de `docs/PLAN.md` §7 sont des **portes** : une régression > 15 %
+  bloque la fusion.
+- Les mesures se font avec la même machine, le même profil et le même jeu de pages ;
+  la méthode est écrite dans `bench/README.md` dès sa création.
+- **La métrique mémoire qui fait foi est celle des octets privés** (Windows) et du
+  PSS (Linux), sommés sur **l'arbre de process** de l'application. Le working set
+  est indicatif : il recompte les pages partagées et gonfle le total de ~40 %.
+- Compter les `msedgewebview2` par nom d'image est interdit : d'autres applications
+  (SearchHost, widgets, Copilot) ont leur propre runtime. Partir du PID de l'app.
+- Une mesure de mémoire s'accompagne toujours du nombre d'onglets **actifs**, pas
+  seulement du nombre d'onglets ouverts.
+- Les captures d'écran de preuve se font par `PrintWindow(PW_RENDERFULLCONTENT)`,
+  jamais par `CopyFromScreen` quand la fenêtre n'est pas au premier plan.
+
+---
+
+## 8. Pièges connus
+
+| Piège | Conséquence | Parade |
+|---|---|---|
+| `add_child` synchrone | deadlock WebView2 | commandes `async`, thread dédié |
+| `unstable` casse en mineure | build cassé | pin exact, ADR-008 |
+| Webview enfant = couche native | overlay HTML impossible | menus natifs / popup |
+| `auto_resize` non activé | contenu qui ne suit pas la fenêtre | `set_bounds` sur `Resized` |
+| Focus entre chrome et contenu | Ctrl+L / Tab perdus | tester les transitions, `set_focus` explicite |
+| Linux : positionnement | layout faux (X11/Wayland) | `gtk::Fixed`, test Wayland |
+| Suspension d'onglet | perte de formulaire/JS | snapshots + liste d'exceptions |
+| WebKitGTK en Flatpak | pas de WebRTC/EME/WebAuthn | documenter, ne pas promettre |
+| `AddWebResourceRequestedFilter` | rate les iframes cross-origin | `...WithRequestSourceKinds` |
+| Compilation de filtres | freeze au démarrage | worker + cache disque |
+| SQLite sur le thread UI | micro-blocages | worker + batchs |
+| `with_webview` | API native instable | pin, code isolé, tests par OS |
+| Overlay `show()` sans réaffirmer le topmost | popup invisible ou derrière le contenu | `set_always_on_top(true)` après `show()`, pré-créer la fenêtre |
+| Pont IPC injecté dans toutes les webviews | surface d'attaque depuis un site distant | capabilities sans `remote`, test de non-régression « invoke → DENIED » |
+| Mesure mémoire par nom de process | chiffres faux (SearchHost, widgets) | partir du PID, descendre l'arbre (`measure.ps1`) |
+| Working set comme métrique de porte | pages partagées comptées N fois (+40 %) | décider sur les octets privés / PSS |
+| `CopyFromScreen` sur fenêtre en arrière-plan | capture d'une autre application | `PrintWindow(PW_RENDERFULLCONTENT)` |
+| Overlay créé à la demande | latence et z-order instable | pré-créer au démarrage, `show` + topmost |
+| Vérifier sa fenêtre avec `SetForegroundWindow` | échoue silencieusement, tests à l'aveugle | topmost temporaire, `ShowWindow(SW_MINIMIZE)` des autres |
+| Chrome non redimensionné à la maximisation | contenu décalé / barre figée en haut | `relayout()` sur `Resized` + `ScaleFactorChanged` (chrome + contenu actif) |
+| Raccourcis perdus quand le contenu a le focus | Ctrl+L / Ctrl+T inertes | script injecté → titre `\u200bPLAZM:` → Rust → événement `chrome:focus` (ADR-014) |
+| `invoke(cmd, undefined)` | erreur de désérialisation côté Tauri | toujours passer `{}` ou un objet (`{ url: null }`) |
+| CSP sans `'unsafe-inline'` | chrome ou page nouvel onglet blanche | CSP explicite avec `'unsafe-inline'` pour le chrome local uniquement ; durcir par hash en Phase 2 |
+| `withGlobalTauri: true` | `window.__TAURI__` présent dans le HTML local | acceptable pour le chrome et `newtab.html` (code local) ; ne jamais charger de page distante dans le chrome |
+| OTA vérifiée par SHA-256 seul | manifeste compromis = exécution arbitraire | HTTPS, manifeste sur `main` protégé, Authenticode + signatures Tauri en Phase 4 |
+
+---
+
+## 9. Sécurité
+
+- Revue de chaque capability Tauri : portée minimale, une commande à la fois.
+- Jamais de `dangerousRemoteDomainIpcAccess` ni d'IPC distant.
+- Les URL sont validées avant navigation (schémas autorisés : http, https, file,
+  about, data pour les cas prévus, internes).
+- Les téléchargements sont écrits hors des dossiers système, avec vérification de
+  collision de noms et de type MIME.
+- Les mots de passe ne transitent jamais par le chrome webview en clair : le
+  backend lit/écrit le keychain OS et ne renvoie que des métadonnées.
+- Toute dépendance ajoutée est justifiée (taille, licence, maintenance) dans l'ADR
+  ou le journal.
+
+---
+
+## 10. Definition of Done
+
+- [ ] Le comportement est implémenté et testé (nominal + erreur).
+- [ ] `cargo fmt`, `clippy -D warnings`, `cargo test`, `npm run check` passent.
+- [ ] Aucun invariant de §4 violé (relecture explicite).
+- [ ] Les budgets de perf ne régressent pas de plus de 15 %.
+- [ ] `AGENTS.md` §11 mis à jour, ADR/plan/recherche corrigés si nécessaire.
+- [ ] Testé manuellement sur au moins un OS, avec la manipulation décrite dans le journal.
+- [ ] Aucun secret, aucun artefact de build ajouté au dépôt.
+
+---
+
+## 11. Journal des changements
+
+| Date | Changement | Fichiers | Tests | Impact perf |
+|---|---|---|---|---|
+| 2026-12-12 | Création du dossier projet et de la documentation initiale (recherche, plan, ADR, contrat agent) | `README.md`, `AGENTS.md`, `docs/*.md`, `.gitignore` | aucun (documentation) | — |
+| 2026-12-12 | Nom de code retenu : **Plasma Web** (logo boule plasma), Windows d'abord | `README.md`, `AGENTS.md`, `docs/*.md` | — | — |
+| 2026-12-12 | Création du spike Phase 0 : fenêtre + chrome + onglets + overlay + IPC de mesure | `spike/multiwebview/*` | build debug OK, 3 et 10 onglets rendus | démarrage 1805 ms, 3 onglets 671 Mo WS / 327 Mo privés (debug) |
+| 2026-12-12 | Spike : overlay validé, IPC distant refusé, mesures debug consignées | `docs/SPIKE-RESULTS.md`, `AGENTS.md` | captures debug (remplacées par les captures release) | voir SPIKE-RESULTS |
+| 2026-12-12 | Spike release : 0/1/3/10/24 onglets mesurés, churn validé, verdict GO conditionnel, métrique mémoire passée aux octets privés | `spike/multiwebview/{bench-release.ps1,measure.ps1,src/main.rs,dist/index.html}`, `docs/{SPIKE-RESULTS,PLAN,DECISIONS,RESEARCH}.md`, `AGENTS.md`, `README.md` | `cargo build --release`, `bench-release.ps1` (4 configurations), churn 6 onglets, sortie WM_CLOSE, smoke final 3 onglets | démarrage 692–816 ms (cache chaud) / 1 901–2 044 ms (froid) ; création 165 ms à chaud, 288 ms à froid ; privés 158 / 204 / 259 / 421 / 754 Mo pour 0 / 1 / 3 / 10 / 24 onglets |
+| 2026-12-12 | Installateur NSIS du spike produit et testé (install → lancement → désinstallation), sans Node | `spike/multiwebview/{tauri.conf.json,Cargo.lock}`, `README.md`, `docs/SPIKE-RESULTS.md` | `cargo tauri build --bundles nsis`, install `/S`, lancement de l'app installée, désinstall `/S` | installateur **1,52 Mio** (binaire 5,99 Mo), démarrage 1 562 ms à froid sur l'app installée |
+| 2026-12-17 | Phase 1 — v0.1.0 de **Plazm Browser** : onglets multi-webviews, omnibox + suggestions (historique/favoris), historique, favoris, zoom, plein écran, raccourcis chrome + contenu (titre médié), assistant de premier démarrage animé (français par défaut) avec 15 thèmes et 11 langues, page « nouvel onglet » locale, maximisation/DPI corrigés (`relayout`), OTA (manifeste JSON + SHA-256 + NSIS `/S`), capacity `core:default` pour les événements. Chrome HTML/CSS/JS natif sans Node (ADR-012), OTA (ADR-013), raccourcis contenu (ADR-014). Corrigés en test : pages internes `http://tauri.localhost` non enregistrées dans l'historique, onglet actif (`syncChrome`), Échap qui rouvrait les suggestions | `src-tauri/{Cargo.toml,Cargo.lock,build.rs,tauri.conf.json,capabilities/default.json,icons/icon.ico}`, `src-tauri/src/{main.rs,store.rs,ota.rs}`, `src-tauri/dist/{index.html,newtab.html}`, `updates/latest.json`, `docs/{onboarding,themes,prefs,newtab,maximized}.png`, `docs/{PLAN,DECISIONS}.md`, `README.md`, `AGENTS.md` | `cargo fmt --all --check` ; `cargo clippy --offline --all-targets -- -D warnings` ; `cargo test --offline` (**13 tests** : OTA×2, store×4, URL/recherche/interne×7) ; `cargo build --release --offline` ; manuel via CDP WebView2 : onboarding 3 étapes (FR, 15 thèmes, 11 langues), navigation example.com, suggestion favori, étoile, Ctrl+L/T/W depuis le contenu, Échap, panneaux menu/réglages/historique/favoris/à propos, maximisation (chrome 1488×92, contenu 1488×750 à 125 % DPI), OTA 404 géré avant publication ; captures `docs/*.png` | binaire release **8,18 Mo** ; démarrage et mémoire non re-mesurés (spike de référence inchangé) |

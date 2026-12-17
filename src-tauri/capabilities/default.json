@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capacités du chrome local : événements Tauri uniquement (aucune commande distante).",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
