@@ -277,7 +277,10 @@ la CI est nécessaire maintenant.
   l'onboarding (`autoUpdate`, activée par défaut, désactivable) : elle constitue
   l'unique appel réseau hors navigation, conformément à ADR-009.
 - `updates/latest.json` est mis à jour par la CI de release (à créer) avec l'URL
-  de l'artefact GitHub Releases et son SHA-256.
+  de l'artefact GitHub Releases et son SHA-256. En attendant la CI, la release
+  `v0.1.0` a été publiée manuellement (asset `PlazmBrowser-0.1.0-setup.exe`,
+  SHA-256 `50987dcf7282187686afc511cfafdde25cf8cc7f41a81f7f364a241442861e2b`,
+  2 316 482 octets) et reportée dans le manifeste.
 
 **Conséquences.**
 - Pas encore de signature Authenticode ni de signature Tauri : l'intégrité repose

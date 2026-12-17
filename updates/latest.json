@@ -2,5 +2,9 @@
   "version": "0.1.0",
   "pubDate": "2026-12-16",
   "notes": "Première version publique de Plazm Browser : onglets multi-webviews, 15 thèmes, 11 langues, assistant de premier démarrage, historique, favoris et mises à jour OTA.",
-  "windows": null
+  "windows": {
+    "url": "https://github.com/IXARX-nice/plasmic-browser/releases/download/v0.1.0/PlazmBrowser-0.1.0-setup.exe",
+    "sha256": "50987dcf7282187686afc511cfafdde25cf8cc7f41a81f7f364a241442861e2b",
+    "size": 2316482
+  }
 }

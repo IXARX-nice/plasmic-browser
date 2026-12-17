@@ -115,7 +115,7 @@ cargo tauri build --bundles nsis
      "pubDate": "2027-01-15",
      "notes": "Nouveautés…",
      "windows": {
-       "url": "https://github.com/IXARX-nice/plasmic-browser/releases/download/v0.2.0/Plazm.Browser_0.2.0_x64-setup.exe",
+       "url": "https://github.com/IXARX-nice/plasmic-browser/releases/download/v0.2.0/PlazmBrowser-0.2.0-setup.exe",
        "sha256": "<64 caractères hexadécimaux>",
        "size": 12345678
      }
@@ -123,6 +123,8 @@ cargo tauri build --bundles nsis
    ```
 2. À chaque release, publier l'installeur dans GitHub Releases, calculer son
    SHA-256 (`Get-FileHash`) et mettre à jour `updates/latest.json`.
+   La release **v0.1.0** est publiée avec l'asset
+   `PlazmBrowser-0.1.0-setup.exe` (SHA-256 `50987dcf…61e2b`, 2 316 482 octets).
 3. L'application compare `version` à sa version installée, télécharge l'artefact
    si elle est plus récente, vérifie le SHA-256 puis lance l'installeur en
    silencieux (`/S`) avant de quitter.
