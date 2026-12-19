@@ -359,6 +359,82 @@ body.onb #shell{opacity:0;pointer-events:none}
 .lang-btn span{margin-left:auto;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
 .fatal{padding:40px;font-size:14px;color:#e5484d;white-space:pre-wrap}
 
+/* ---------- Refonte visuelle Safari (v0.5) ---------- */
+:root{
+  --radius-sm:8px; --radius-md:12px; --radius-lg:18px; --radius-pill:999px;
+  --shadow-soft:0 2px 10px rgba(15,20,30,.08),0 12px 34px rgba(15,20,30,.10);
+  --blur-chrome:22px;
+  --surface-chrome:color-mix(in srgb, var(--panel) 82%, transparent);
+}
+#toolbar .cluster{display:flex;align-items:center;gap:4px;flex:1;min-width:0}
+#toolbar .cluster.right{justify-content:flex-end}
+html[data-visual="safari"] #shell{
+  background:
+    radial-gradient(720px 240px at 12% -30%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--bg2), var(--bg));
+}
+html[data-visual="safari"] #tabbar{
+  gap:3px;padding:7px 12px 0;
+}
+html[data-visual="safari"] .tab{
+  height:33px;border-radius:11px 11px 0 0;
+  transition:background .16s ease,color .16s ease,transform .16s ease,box-shadow .16s ease;
+  animation:tabIn .2s cubic-bezier(.2,.8,.2,1) both;
+}
+html[data-visual="safari"] .tab.active{
+  box-shadow:0 -1px 0 var(--line),1px 0 0 var(--line),-1px 0 0 var(--line);
+  border-radius:12px 12px 0 0;
+}
+html[data-visual="safari"] #toolbar{gap:8px;padding:0 14px}
+html[data-visual="safari"] #omnibox{
+  flex:0 1 680px;width:min(680px,52vw);height:36px;padding:0 7px 0 14px;
+  border-radius:var(--radius-pill);
+  background:color-mix(in srgb, var(--field) 88%, transparent);
+  backdrop-filter:blur(var(--blur-chrome)) saturate(1.35);
+  box-shadow:0 1px 3px rgba(0,0,0,.07);
+  transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+html[data-visual="safari"] #omnibox:focus-within{
+  background:var(--field);box-shadow:0 0 0 3px var(--sel),0 4px 14px rgba(0,0,0,.08);
+}
+html[data-visual="safari"] .icon-btn{border-radius:var(--radius-pill);transition:background .14s ease,transform .14s ease}
+html[data-visual="safari"] .tab .fav{
+  width:17px;height:17px;border-radius:5px;overflow:hidden;
+}
+.tab .fav img{width:100%;height:100%;object-fit:contain;display:block}
+.tab .fav.has-icon{background:transparent!important;color:var(--dim)}
+.tab.dragging{opacity:.4}
+.tab.drop-target{box-shadow:inset 2px 0 0 var(--accent)}
+body[data-tab-mode="icon"] .tab .ttl{display:none}
+body[data-tab-mode="icon"] .tab{
+  min-width:42px;max-width:58px;flex:0 0 50px;justify-content:center;padding:0 5px;gap:2px;
+}
+body[data-tab-mode="icon"] .tab .x{width:16px;height:16px;font-size:13px}
+body[data-tab-mode="icon"] .tab .fav{width:18px;height:18px}
+body[data-tab-mode="title"] .tab .fav{display:none}
+#perm-ind{display:none;color:#2f9e5b}
+#perm-ind.show{display:grid}
+.rule-row{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line);font-size:12.5px}
+.rule-row:last-child{border-bottom:0}
+.rule-row .pattern{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rule-add{display:flex;gap:6px;margin:8px 0 4px}
+.rule-add input{flex:1;height:32px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--field);padding:0 9px;outline:none;min-width:0}
+.rule-add input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--sel)}
+.rule-add select{height:32px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--field);padding:0 6px}
+.badge{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--hover);color:var(--dim);flex:none}
+.badge.ok{color:#2f9e5b;background:rgba(47,158,91,.12)}
+.badge.err{color:#e5484d;background:rgba(229,72,77,.12)}
+.dl-item{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:12.5px}
+.dl-item:last-child{border-bottom:0}
+.dl-main{flex:1;min-width:0}
+.dl-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl-sub{color:var(--dim);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl-actions{display:flex;gap:6px;flex:none}
+.btn.sm{height:28px;padding:0 10px;font-size:12px}
+@keyframes tabIn{from{opacity:0;transform:translateY(4px) scale(.97)}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.995)}}
 @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}}
@@ -389,15 +465,17 @@ body.onb #shell{opacity:0;pointer-events:none}
     <div class="grow"></div>
   </div>
   <div id="toolbar">
-    <button id="btn-back" class="icon-btn" title="Back">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-    </button>
-    <button id="btn-forward" class="icon-btn" title="Forward">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-    </button>
-    <button id="btn-reload" class="icon-btn" title="Reload">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/></svg>
-    </button>
+    <div class="cluster left">
+      <button id="btn-back" class="icon-btn" title="Back">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button id="btn-forward" class="icon-btn" title="Forward">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <button id="btn-reload" class="icon-btn" title="Reload">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/></svg>
+      </button>
+    </div>
     <div id="omnibox">
       <span id="lock">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
@@ -407,9 +485,17 @@ body.onb #shell{opacity:0;pointer-events:none}
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>
       </button>
     </div>
-    <button id="btn-menu" class="icon-btn" title="Menu">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
-    </button>
+    <div class="cluster right">
+      <button id="perm-ind" class="icon-btn" title="">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-2.9 8-7 10-4.1-2-7-5.5-7-10V6z"/><circle cx="12" cy="11" r="2"/></svg>
+      </button>
+      <button id="btn-downloads" class="icon-btn" title="Downloads">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>
+      </button>
+      <button id="btn-menu" class="icon-btn" title="Menu">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+      </button>
+    </div>
   </div>
 </div>
 <div id="overlay" hidden><div class="scrim"></div><div class="sheet" id="sheet"></div></div>
@@ -769,6 +855,251 @@ ja:{
   "toast.bookmarked":"ブックマークを追加しました","toast.unbookmarked":"ブックマークを削除しました","toast.updateAvailable":"アップデートがあります"
 }
 };
+/* Chaînes ajoutées en v0.5 (complétées pour les 11 langues, repli anglais). */
+const I18N_EXTRA = {
+en:{
+  "menu.downloads":"Downloads","settings.tabs":"Tabs","settings.tabDisplay":"Tab display",
+  "tabs.both":"Icon + title","tabs.icon":"Icon only","tabs.title":"Title only",
+  "settings.links":"Open links from pages","links.adjacent":"Next to current tab (Safari)","links.end":"At the end of the tab bar",
+  "settings.newtab":"New tab page","newtab.builtin":"Built-in widgets page","newtab.custom":"Custom URL",
+  "settings.newtabUrl":"Custom new tab URL",
+  "settings.downloads":"Downloads","dl.autoAccept":"Download without asking",
+  "dl.autoHint":"Applies unless a rule below denies it.","dl.rules":"Site / file rules",
+  "dl.rulePh":"example.com or .zip","dl.allow":"Allow","dl.deny":"Block","dl.add":"Add",
+  "settings.privacy":"Privacy & permissions","settings.permissions":"Site permissions",
+  "perm.camera":"Camera","perm.mic":"Microphone","perm.usb":"USB","perm.notifications":"Notifications",
+  "perm.geolocation":"Location","perm.clipboard":"Clipboard","perm.originPh":"https://example.com",
+  "perm.allow":"Allow","perm.deny":"Block","perm.revoke":"Revoke","perm.add":"Add permission",
+  "settings.liveSuggest":"Live search suggestions","settings.liveHint":"Sent only while you type; never logged.",
+  "settings.safari":"Safari-style visual refresh",
+  "downloads.title":"Downloads","downloads.empty":"No downloads yet.","downloads.accept":"Accept",
+  "downloads.refuse":"Refuse","downloads.requested":"A site wants to download a file",
+  "downloads.requestedSub":"Nothing is written to disk until you accept.","downloads.done":"Done",
+  "downloads.failed":"Failed","downloads.downloading":"Downloading","downloads.denied":"Refused",
+  "downloads.pending":"Waiting for approval","perm.asked":"{origin} is asking for {kind}.",
+  "toast.downloadDone":"Download complete"
+},
+fr:{
+  "menu.downloads":"Téléchargements","settings.tabs":"Onglets","settings.tabDisplay":"Affichage des onglets",
+  "tabs.both":"Icône + titre","tabs.icon":"Icône seule","tabs.title":"Titre seul",
+  "settings.links":"Ouverture des liens des pages","links.adjacent":"À côté de l'onglet courant (Safari)","links.end":"À la fin de la barre d'onglets",
+  "settings.newtab":"Page « Nouvel onglet »","newtab.builtin":"Page intégrée à widgets","newtab.custom":"URL personnalisée",
+  "settings.newtabUrl":"URL du nouvel onglet",
+  "settings.downloads":"Téléchargements","dl.autoAccept":"Télécharger sans demander",
+  "dl.autoHint":"S'applique sauf si une règle ci-dessous bloque.","dl.rules":"Règles site / fichier",
+  "dl.rulePh":"exemple.com ou .zip","dl.allow":"Autoriser","dl.deny":"Bloquer","dl.add":"Ajouter",
+  "settings.privacy":"Confidentialité et permissions","settings.permissions":"Permissions des sites",
+  "perm.camera":"Caméra","perm.mic":"Microphone","perm.usb":"USB","perm.notifications":"Notifications",
+  "perm.geolocation":"Localisation","perm.clipboard":"Presse-papiers","perm.originPh":"https://exemple.com",
+  "perm.allow":"Autoriser","perm.deny":"Bloquer","perm.revoke":"Révoquer","perm.add":"Ajouter une permission",
+  "settings.liveSuggest":"Suggestions de recherche en direct","settings.liveHint":"Envoyées pendant la frappe uniquement, jamais journalisées.",
+  "settings.safari":"Refonte visuelle style Safari",
+  "downloads.title":"Téléchargements","downloads.empty":"Aucun téléchargement pour le moment.","downloads.accept":"Accepter",
+  "downloads.refuse":"Refuser","downloads.requested":"Un site veut télécharger un fichier",
+  "downloads.requestedSub":"Rien n'est écrit sur le disque avant votre acceptation.","downloads.done":"Terminé",
+  "downloads.failed":"Échec","downloads.downloading":"Téléchargement","downloads.denied":"Refusé",
+  "downloads.pending":"En attente d'accord","perm.asked":"{origin} demande : {kind}.",
+  "toast.downloadDone":"Téléchargement terminé"
+},
+ru:{
+  "menu.downloads":"Загрузки","settings.tabs":"Вкладки","settings.tabDisplay":"Отображение вкладок",
+  "tabs.both":"Значок + название","tabs.icon":"Только значок","tabs.title":"Только название",
+  "settings.links":"Открытие ссылок со страниц","links.adjacent":"Рядом с текущей вкладкой (Safari)","links.end":"В конце панели вкладок",
+  "settings.newtab":"Страница новой вкладки","newtab.builtin":"Встроенная страница с виджетами","newtab.custom":"Свой URL",
+  "settings.newtabUrl":"URL новой вкладки",
+  "settings.downloads":"Загрузки","dl.autoAccept":"Скачивать без запроса",
+  "dl.autoHint":"Действует, если правило ниже не запрещает.","dl.rules":"Правила для сайтов / файлов",
+  "dl.rulePh":"example.com или .zip","dl.allow":"Разрешить","dl.deny":"Заблокировать","dl.add":"Добавить",
+  "settings.privacy":"Приватность и разрешения","settings.permissions":"Разрешения сайтов",
+  "perm.camera":"Камера","perm.mic":"Микрофон","perm.usb":"USB","perm.notifications":"Уведомления",
+  "perm.geolocation":"Геолокация","perm.clipboard":"Буфер обмена","perm.originPh":"https://example.com",
+  "perm.allow":"Разрешить","perm.deny":"Запретить","perm.revoke":"Отозвать","perm.add":"Добавить разрешение",
+  "settings.liveSuggest":"Живые поисковые подсказки","settings.liveHint":"Отправляются только при вводе, не журналируются.",
+  "settings.safari":"Оформление в стиле Safari",
+  "downloads.title":"Загрузки","downloads.empty":"Загрузок пока нет.","downloads.accept":"Принять",
+  "downloads.refuse":"Отклонить","downloads.requested":"Сайт хочет скачать файл",
+  "downloads.requestedSub":"Файл не записывается на диск без вашего согласия.","downloads.done":"Готово",
+  "downloads.failed":"Ошибка","downloads.downloading":"Загрузка","downloads.denied":"Отклонено",
+  "downloads.pending":"Ожидает подтверждения","perm.asked":"{origin} запрашивает: {kind}.",
+  "toast.downloadDone":"Загрузка завершена"
+},
+it:{
+  "menu.downloads":"Download","settings.tabs":"Schede","settings.tabDisplay":"Visualizzazione schede",
+  "tabs.both":"Icona + titolo","tabs.icon":"Solo icona","tabs.title":"Solo titolo",
+  "settings.links":"Apertura link dalle pagine","links.adjacent":"Accanto alla scheda corrente (Safari)","links.end":"In fondo alla barra delle schede",
+  "settings.newtab":"Pagina nuova scheda","newtab.builtin":"Pagina integrata con widget","newtab.custom":"URL personalizzato",
+  "settings.newtabUrl":"URL nuova scheda",
+  "settings.downloads":"Download","dl.autoAccept":"Scarica senza chiedere",
+  "dl.autoHint":"Si applica salvo regola di blocco sottostante.","dl.rules":"Regole sito / file",
+  "dl.rulePh":"esempio.com o .zip","dl.allow":"Consenti","dl.deny":"Blocca","dl.add":"Aggiungi",
+  "settings.privacy":"Privacy e autorizzazioni","settings.permissions":"Autorizzazioni dei siti",
+  "perm.camera":"Fotocamera","perm.mic":"Microfono","perm.usb":"USB","perm.notifications":"Notifiche",
+  "perm.geolocation":"Localizzazione","perm.clipboard":"Appunti","perm.originPh":"https://esempio.com",
+  "perm.allow":"Consenti","perm.deny":"Blocca","perm.revoke":"Revoca","perm.add":"Aggiungi autorizzazione",
+  "settings.liveSuggest":"Suggerimenti di ricerca in tempo reale","settings.liveHint":"Inviati solo durante la digitazione, mai registrati.",
+  "settings.safari":"Stile visivo Safari",
+  "downloads.title":"Download","downloads.empty":"Nessun download.","downloads.accept":"Accetta",
+  "downloads.refuse":"Rifiuta","downloads.requested":"Un sito vuole scaricare un file",
+  "downloads.requestedSub":"Niente viene scritto su disco prima dell'accettazione.","downloads.done":"Completato",
+  "downloads.failed":"Errore","downloads.downloading":"Download","downloads.denied":"Rifiutato",
+  "downloads.pending":"In attesa di approvazione","perm.asked":"{origin} chiede: {kind}.",
+  "toast.downloadDone":"Download completato"
+},
+es:{
+  "menu.downloads":"Descargas","settings.tabs":"Pestañas","settings.tabDisplay":"Apariencia de pestañas",
+  "tabs.both":"Icono + título","tabs.icon":"Solo icono","tabs.title":"Solo título",
+  "settings.links":"Abrir enlaces desde páginas","links.adjacent":"Junto a la pestaña actual (Safari)","links.end":"Al final de la barra de pestañas",
+  "settings.newtab":"Página de nueva pestaña","newtab.builtin":"Página integrada con widgets","newtab.custom":"URL personalizada",
+  "settings.newtabUrl":"URL de nueva pestaña",
+  "settings.downloads":"Descargas","dl.autoAccept":"Descargar sin preguntar",
+  "dl.autoHint":"Se aplica salvo que una regla inferior lo bloquee.","dl.rules":"Reglas sitio / archivo",
+  "dl.rulePh":"ejemplo.com o .zip","dl.allow":"Permitir","dl.deny":"Bloquear","dl.add":"Añadir",
+  "settings.privacy":"Privacidad y permisos","settings.permissions":"Permisos de sitios",
+  "perm.camera":"Cámara","perm.mic":"Micrófono","perm.usb":"USB","perm.notifications":"Notificaciones",
+  "perm.geolocation":"Ubicación","perm.clipboard":"Portapapeles","perm.originPh":"https://ejemplo.com",
+  "perm.allow":"Permitir","perm.deny":"Bloquear","perm.revoke":"Revocar","perm.add":"Añadir permiso",
+  "settings.liveSuggest":"Sugerencias de búsqueda en vivo","settings.liveHint":"Se envían solo al escribir, nunca se registran.",
+  "settings.safari":"Estilo visual Safari",
+  "downloads.title":"Descargas","downloads.empty":"Aún no hay descargas.","downloads.accept":"Aceptar",
+  "downloads.refuse":"Rechazar","downloads.requested":"Un sitio quiere descargar un archivo",
+  "downloads.requestedSub":"No se escribe nada en disco hasta que aceptes.","downloads.done":"Completado",
+  "downloads.failed":"Error","downloads.downloading":"Descargando","downloads.denied":"Rechazado",
+  "downloads.pending":"Esperando aprobación","perm.asked":"{origin} pide: {kind}.",
+  "toast.downloadDone":"Descarga completada"
+},
+de:{
+  "menu.downloads":"Downloads","settings.tabs":"Tabs","settings.tabDisplay":"Tab-Anzeige",
+  "tabs.both":"Symbol + Titel","tabs.icon":"Nur Symbol","tabs.title":"Nur Titel",
+  "settings.links":"Links von Seiten öffnen","links.adjacent":"Neben dem aktuellen Tab (Safari)","links.end":"Am Ende der Tab-Leiste",
+  "settings.newtab":"Neuer-Tab-Seite","newtab.builtin":"Integrierte Widget-Seite","newtab.custom":"Benutzerdefinierte URL",
+  "settings.newtabUrl":"URL für neuen Tab",
+  "settings.downloads":"Downloads","dl.autoAccept":"Ohne Nachfrage herunterladen",
+  "dl.autoHint":"Gilt, sofern keine Regel unten blockiert.","dl.rules":"Website-/Dateiregeln",
+  "dl.rulePh":"beispiel.de oder .zip","dl.allow":"Erlauben","dl.deny":"Blockieren","dl.add":"Hinzufügen",
+  "settings.privacy":"Privatsphäre & Berechtigungen","settings.permissions":"Website-Berechtigungen",
+  "perm.camera":"Kamera","perm.mic":"Mikrofon","perm.usb":"USB","perm.notifications":"Benachrichtigungen",
+  "perm.geolocation":"Standort","perm.clipboard":"Zwischenablage","perm.originPh":"https://beispiel.de",
+  "perm.allow":"Erlauben","perm.deny":"Blockieren","perm.revoke":"Widerrufen","perm.add":"Berechtigung hinzufügen",
+  "settings.liveSuggest":"Live-Suchvorschläge","settings.liveHint":"Nur bei Eingabe gesendet, nie protokolliert.",
+  "settings.safari":"Safari-Optik",
+  "downloads.title":"Downloads","downloads.empty":"Noch keine Downloads.","downloads.accept":"Annehmen",
+  "downloads.refuse":"Ablehnen","downloads.requested":"Eine Website möchte eine Datei herunterladen",
+  "downloads.requestedSub":"Nichts wird geschrieben, bevor Sie zustimmen.","downloads.done":"Fertig",
+  "downloads.failed":"Fehlgeschlagen","downloads.downloading":"Wird geladen","downloads.denied":"Abgelehnt",
+  "downloads.pending":"Wartet auf Bestätigung","perm.asked":"{origin} fragt nach: {kind}.",
+  "toast.downloadDone":"Download abgeschlossen"
+},
+pt:{
+  "menu.downloads":"Downloads","settings.tabs":"Abas","settings.tabDisplay":"Exibição das abas",
+  "tabs.both":"Ícone + título","tabs.icon":"Só ícone","tabs.title":"Só título",
+  "settings.links":"Abrir links das páginas","links.adjacent":"Ao lado da aba atual (Safari)","links.end":"No fim da barra de abas",
+  "settings.newtab":"Página de nova aba","newtab.builtin":"Página integrada com widgets","newtab.custom":"URL personalizada",
+  "settings.newtabUrl":"URL da nova aba",
+  "settings.downloads":"Downloads","dl.autoAccept":"Baixar sem perguntar",
+  "dl.autoHint":"Aplica-se salvo regra abaixo que bloqueie.","dl.rules":"Regras de site / arquivo",
+  "dl.rulePh":"exemplo.com ou .zip","dl.allow":"Permitir","dl.deny":"Bloquear","dl.add":"Adicionar",
+  "settings.privacy":"Privacidade e permissões","settings.permissions":"Permissões dos sites",
+  "perm.camera":"Câmera","perm.mic":"Microfone","perm.usb":"USB","perm.notifications":"Notificações",
+  "perm.geolocation":"Localização","perm.clipboard":"Área de transferência","perm.originPh":"https://exemplo.com",
+  "perm.allow":"Permitir","perm.deny":"Bloquear","perm.revoke":"Revogar","perm.add":"Adicionar permissão",
+  "settings.liveSuggest":"Sugestões de pesquisa ao vivo","settings.liveHint":"Enviadas só ao digitar, nunca registradas.",
+  "settings.safari":"Visual estilo Safari",
+  "downloads.title":"Downloads","downloads.empty":"Nenhum download ainda.","downloads.accept":"Aceitar",
+  "downloads.refuse":"Recusar","downloads.requested":"Um site quer baixar um arquivo",
+  "downloads.requestedSub":"Nada é gravado em disco antes de aceitar.","downloads.done":"Concluído",
+  "downloads.failed":"Falhou","downloads.downloading":"Baixando","downloads.denied":"Recusado",
+  "downloads.pending":"Aguardando aprovação","perm.asked":"{origin} pede: {kind}.",
+  "toast.downloadDone":"Download concluído"
+},
+pl:{
+  "menu.downloads":"Pobrane","settings.tabs":"Karty","settings.tabDisplay":"Wyświetlanie kart",
+  "tabs.both":"Ikona + tytuł","tabs.icon":"Tylko ikona","tabs.title":"Tylko tytuł",
+  "settings.links":"Otwieranie linków ze stron","links.adjacent":"Obok bieżącej karty (Safari)","links.end":"Na końcu paska kart",
+  "settings.newtab":"Strona nowej karty","newtab.builtin":"Wbudowana strona z widżetami","newtab.custom":"Własny URL",
+  "settings.newtabUrl":"URL nowej karty",
+  "settings.downloads":"Pobieranie","dl.autoAccept":"Pobieraj bez pytania",
+  "dl.autoHint":"Dotyczy, dopóki reguła poniżej nie zablokuje.","dl.rules":"Reguły witryny / pliku",
+  "dl.rulePh":"example.com lub .zip","dl.allow":"Zezwól","dl.deny":"Blokuj","dl.add":"Dodaj",
+  "settings.privacy":"Prywatność i uprawnienia","settings.permissions":"Uprawnienia witryn",
+  "perm.camera":"Kamera","perm.mic":"Mikrofon","perm.usb":"USB","perm.notifications":"Powiadomienia",
+  "perm.geolocation":"Lokalizacja","perm.clipboard":"Schowek","perm.originPh":"https://example.com",
+  "perm.allow":"Zezwól","perm.deny":"Blokuj","perm.revoke":"Odbierz","perm.add":"Dodaj uprawnienie",
+  "settings.liveSuggest":"Podpowiedzi wyszukiwania na żywo","settings.liveHint":"Wysyłane tylko podczas pisania, nigdy nie zapisywane.",
+  "settings.safari":"Wygląd w stylu Safari",
+  "downloads.title":"Pobrane","downloads.empty":"Brak pobrań.","downloads.accept":"Akceptuj",
+  "downloads.refuse":"Odrzuć","downloads.requested":"Witryna chce pobrać plik",
+  "downloads.requestedSub":"Nic nie zostanie zapisane przed akceptacją.","downloads.done":"Gotowe",
+  "downloads.failed":"Błąd","downloads.downloading":"Pobieranie","downloads.denied":"Odrzucono",
+  "downloads.pending":"Oczekuje na zgodę","perm.asked":"{origin} prosi o: {kind}.",
+  "toast.downloadDone":"Pobrano plik"
+},
+tr:{
+  "menu.downloads":"İndirilenler","settings.tabs":"Sekmeler","settings.tabDisplay":"Sekme görünümü",
+  "tabs.both":"Simge + başlık","tabs.icon":"Yalnızca simge","tabs.title":"Yalnızca başlık",
+  "settings.links":"Sayfalardaki bağlantıları açma","links.adjacent":"Geçerli sekmenin yanında (Safari)","links.end":"Sekme çubuğunun sonunda",
+  "settings.newtab":"Yeni sekme sayfası","newtab.builtin":"Yerleşik widget sayfası","newtab.custom":"Özel URL",
+  "settings.newtabUrl":"Yeni sekme URL'si",
+  "settings.downloads":"İndirilenler","dl.autoAccept":"Sormadan indir",
+  "dl.autoHint":"Aşağıdaki bir kural engellemedikçe geçerlidir.","dl.rules":"Site / dosya kuralları",
+  "dl.rulePh":"ornek.com veya .zip","dl.allow":"İzin ver","dl.deny":"Engelle","dl.add":"Ekle",
+  "settings.privacy":"Gizlilik ve izinler","settings.permissions":"Site izinleri",
+  "perm.camera":"Kamera","perm.mic":"Mikrofon","perm.usb":"USB","perm.notifications":"Bildirimler",
+  "perm.geolocation":"Konum","perm.clipboard":"Pano","perm.originPh":"https://ornek.com",
+  "perm.allow":"İzin ver","perm.deny":"Engelle","perm.revoke":"Kaldır","perm.add":"İzin ekle",
+  "settings.liveSuggest":"Canlı arama önerileri","settings.liveHint":"Yalnızca yazarken gönderilir, asla günlüğe alınmaz.",
+  "settings.safari":"Safari tarzı görsel yenileme",
+  "downloads.title":"İndirilenler","downloads.empty":"Henüz indirme yok.","downloads.accept":"Kabul et",
+  "downloads.refuse":"Reddet","downloads.requested":"Bir site dosya indirmek istiyor",
+  "downloads.requestedSub":"Kabul etmeden diske hiçbir şey yazılmaz.","downloads.done":"Tamamlandı",
+  "downloads.failed":"Başarısız","downloads.downloading":"İndiriliyor","downloads.denied":"Reddedildi",
+  "downloads.pending":"Onay bekliyor","perm.asked":"{origin} şunu istiyor: {kind}.",
+  "toast.downloadDone":"İndirme tamamlandı"
+},
+zh:{
+  "menu.downloads":"下载","settings.tabs":"标签页","settings.tabDisplay":"标签页显示",
+  "tabs.both":"图标 + 标题","tabs.icon":"仅图标","tabs.title":"仅标题",
+  "settings.links":"打开页面中的链接","links.adjacent":"在当前标签页旁打开（Safari）","links.end":"在标签栏末尾打开",
+  "settings.newtab":"新标签页","newtab.builtin":"内置小部件页面","newtab.custom":"自定义网址",
+  "settings.newtabUrl":"新标签页网址",
+  "settings.downloads":"下载","dl.autoAccept":"不询问直接下载",
+  "dl.autoHint":"除非下方规则阻止。","dl.rules":"网站 / 文件规则",
+  "dl.rulePh":"example.com 或 .zip","dl.allow":"允许","dl.deny":"阻止","dl.add":"添加",
+  "settings.privacy":"隐私与权限","settings.permissions":"网站权限",
+  "perm.camera":"摄像头","perm.mic":"麦克风","perm.usb":"USB","perm.notifications":"通知",
+  "perm.geolocation":"位置","perm.clipboard":"剪贴板","perm.originPh":"https://example.com",
+  "perm.allow":"允许","perm.deny":"阻止","perm.revoke":"撤销","perm.add":"添加权限",
+  "settings.liveSuggest":"实时搜索建议","settings.liveHint":"仅在输入时发送，绝不记录。",
+  "settings.safari":"Safari 风格视觉刷新",
+  "downloads.title":"下载","downloads.empty":"暂无下载。","downloads.accept":"接受",
+  "downloads.refuse":"拒绝","downloads.requested":"网站想要下载文件",
+  "downloads.requestedSub":"接受前不会向磁盘写入任何内容。","downloads.done":"完成",
+  "downloads.failed":"失败","downloads.downloading":"下载中","downloads.denied":"已拒绝",
+  "downloads.pending":"等待批准","perm.asked":"{origin} 请求：{kind}。",
+  "toast.downloadDone":"下载完成"
+},
+ja:{
+  "menu.downloads":"ダウンロード","settings.tabs":"タブ","settings.tabDisplay":"タブの表示",
+  "tabs.both":"アイコン + タイトル","tabs.icon":"アイコンのみ","tabs.title":"タイトルのみ",
+  "settings.links":"ページ内リンクを開く位置","links.adjacent":"現在のタブの隣（Safari）","links.end":"タブバーの末尾",
+  "settings.newtab":"新しいタブのページ","newtab.builtin":"内蔵ウィジェットページ","newtab.custom":"カスタム URL",
+  "settings.newtabUrl":"新しいタブの URL",
+  "settings.downloads":"ダウンロード","dl.autoAccept":"確認せずにダウンロード",
+  "dl.autoHint":"下のルールで拒否されない限り適用されます。","dl.rules":"サイト / ファイルのルール",
+  "dl.rulePh":"example.com または .zip","dl.allow":"許可","dl.deny":"ブロック","dl.add":"追加",
+  "settings.privacy":"プライバシーと権限","settings.permissions":"サイトの権限",
+  "perm.camera":"カメラ","perm.mic":"マイク","perm.usb":"USB","perm.notifications":"通知",
+  "perm.geolocation":"位置情報","perm.clipboard":"クリップボード","perm.originPh":"https://example.com",
+  "perm.allow":"許可","perm.deny":"ブロック","perm.revoke":"取り消す","perm.add":"権限を追加",
+  "settings.liveSuggest":"ライブ検索候補","settings.liveHint":"入力中のみ送信され、記録されません。",
+  "settings.safari":"Safari 風ビジュアル",
+  "downloads.title":"ダウンロード","downloads.empty":"ダウンロードはありません。","downloads.accept":"承認",
+  "downloads.refuse":"拒否","downloads.requested":"サイトがファイルをダウンロードしようとしています",
+  "downloads.requestedSub":"承認するまでディスクには書き込まれません。","downloads.done":"完了",
+  "downloads.failed":"失敗","downloads.downloading":"ダウンロード中","downloads.denied":"拒否済み",
+  "downloads.pending":"承認待ち","perm.asked":"{origin} が要求しています：{kind}",
+  "toast.downloadDone":"ダウンロード完了"
+}
+};
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 
@@ -804,15 +1135,23 @@ const ICONS = {
 
 const S = {
   tabs: [], activeId: null,
-  settings: { theme:"system", language:"fr", searchEngine:"duckduckgo", autoUpdate:true, onboardingDone:false },
+  settings: { theme:"system", language:"fr", searchEngine:"duckduckgo", autoUpdate:true, onboardingDone:false,
+    tabDisplayMode:"both", linkOpenPosition:"adjacent", downloadAutoAccept:false, downloadDefaultAction:"ask",
+    liveSuggestions:true, newTabMode:"builtin", newTabUrl:"", safariVisualRefresh:true },
   version: "", bookmarks: new Set(), overlay: null, suggest: [], sel: -1,
   update: null, updateBusy: false, updateError: null, updatePath: null, downloading: false,
-  onbStep: 0, onb: null, updateChecked: false
+  onbStep: 0, onb: null, updateChecked: false,
+  downloads: [], permissions: [], downloadRules: [], pendingDownloads: [], dlPrompt: null, dragTabId: null,
+  sawDownloadDot: false
 };
 
 function t(key, vars){
-  const dict = I18N[S.settings.language] || I18N.en;
-  let text = dict[key] ?? I18N.en[key] ?? key;
+  const lang = S.settings.language || "en";
+  const base = I18N.en;
+  const extra = I18N_EXTRA.en;
+  const loc = I18N[lang] || {};
+  const locExtra = I18N_EXTRA[lang] || {};
+  let text = locExtra[key] ?? loc[key] ?? extra[key] ?? base[key] ?? key;
   if (vars) for (const k of Object.keys(vars)) text = text.replaceAll("{" + k + "}", vars[k]);
   return text;
 }
@@ -843,16 +1182,45 @@ function resolvedTheme(){
 function applyTheme(){
   document.documentElement.dataset.theme = resolvedTheme();
   document.documentElement.dataset.themeChoice = S.settings.theme || "system";
+  document.documentElement.dataset.visual = S.settings.safariVisualRefresh === false ? "classic" : "safari";
+  document.body.dataset.tabMode = S.settings.tabDisplayMode || "both";
 }
 function applyLang(){
   document.documentElement.lang = S.settings.language || "en";
+  document.body.dataset.tabMode = S.settings.tabDisplayMode || "both";
   urlInput.placeholder = t("omni.placeholder");
   for (const sel of Object.keys(TITLES)) {
     const el = $(sel);
     if (el) el.title = t(TITLES[sel]);
   }
+  const dlBtn = $("#btn-downloads"); if (dlBtn) dlBtn.title = t("downloads.title");
+  const permInd = $("#perm-ind");
+  if (permInd) permInd.title = t("settings.permissions");
   renderTabs();
   syncChrome();
+}
+
+/* ---------- Favicons & réordonnancement ---------- */
+function faviconFor(tab, host){
+  const box = document.createElement("span");
+  box.className = "fav";
+  if (tab.favicon && /^data:image\/(png|x-icon|jpeg|svg\+xml|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(tab.favicon)) {
+    box.classList.add("has-icon");
+    const img = document.createElement("img");
+    img.alt = "";
+    img.src = tab.favicon;
+    box.append(img);
+  } else {
+    box.textContent = (host || "P").slice(0, 1).toUpperCase();
+    box.style.background = "hsl(" + hue(host || "plazm") + " 62% 46%)";
+  }
+  return box;
+}
+function reorderTo(tabId, targetId){
+  if (tabId == null || targetId == null || tabId === targetId) return;
+  const targetIndex = S.tabs.findIndex((tab) => tab.id === targetId);
+  if (targetIndex < 0) return;
+  invoke("reorder_tab", { id: tabId, index: targetIndex }).catch((e) => toast(String(e)));
 }
 function renderTabs(){
   const el = $("#tabs");
@@ -867,10 +1235,7 @@ function renderTabs(){
     const local = isLocalUrl(tab.url);
     const host = local ? "" : hostOf(tab.url);
     const label = local ? t("newtab.title") : (tab.title || host || tab.url);
-    const fav = document.createElement("span");
-    fav.className = "fav";
-    fav.textContent = (host || "P").slice(0, 1).toUpperCase();
-    fav.style.background = "hsl(" + hue(host || "plazm") + " 62% 46%)";
+    const fav = faviconFor(tab, host);
     const ttl = document.createElement("span");
     ttl.className = "ttl";
     ttl.textContent = label;
@@ -883,6 +1248,31 @@ function renderTabs(){
       invoke("close_tab", { id: tab.id }).catch((err) => toast(String(err)));
     });
     btn.append(fav, ttl, x);
+    btn.title = label;
+    btn.draggable = true;
+    btn.addEventListener("dragstart", (ev) => {
+      S.dragTabId = tab.id;
+      btn.classList.add("dragging");
+      try { ev.dataTransfer.setData("text/plain", String(tab.id)); ev.dataTransfer.effectAllowed = "move"; } catch (err) {}
+    });
+    btn.addEventListener("dragend", () => {
+      S.dragTabId = null;
+      btn.classList.remove("dragging");
+      el.querySelectorAll(".drop-target").forEach((n) => n.classList.remove("drop-target"));
+    });
+    btn.addEventListener("dragover", (ev) => {
+      if (S.dragTabId == null || S.dragTabId === tab.id) return;
+      ev.preventDefault();
+      try { ev.dataTransfer.dropEffect = "move"; } catch (err) {}
+      btn.classList.add("drop-target");
+    });
+    btn.addEventListener("dragleave", () => btn.classList.remove("drop-target"));
+    btn.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      btn.classList.remove("drop-target");
+      const dragId = S.dragTabId != null ? S.dragTabId : Number((() => { try { return ev.dataTransfer.getData("text/plain"); } catch (err) { return NaN; } })());
+      reorderTo(dragId, tab.id);
+    });
     btn.addEventListener("click", () => {
       if (!tab.active) invoke("activate_tab", { id: tab.id }).catch((err) => toast(String(err)));
     });
@@ -899,6 +1289,104 @@ function syncChrome(){
   if (rl) rl.classList.toggle("loading", !!(tab && tab.loading));
   const lock = $("#lock");
   if (lock) lock.classList.toggle("insecure", !!(tab && tab.url.startsWith("http://")));
+  const permInd = $("#perm-ind");
+  if (permInd) {
+    let origin = "";
+    try { if (tab && /^https?:/.test(tab.url)) origin = new URL(tab.url).origin.toLowerCase(); } catch (e) {}
+    const sensitive = new Set(["camera", "mic", "usb"]);
+    const active = !!origin && S.permissions.some((p) => p.origin === origin && p.decision === "allow" && sensitive.has(p.kind));
+    permInd.classList.toggle("show", active);
+  }
+  const dlBtn = $("#btn-downloads");
+  if (dlBtn) dlBtn.classList.toggle("dot", S.downloads.some((d) => d.state === "pending"));
+}
+
+/* ---------- Téléchargements (acceptation explicite) ---------- */
+function dlStateLabel(state){
+  return t("downloads." + state) || state;
+}
+function renderDownloadsInto(container, compact){
+  if (!S.downloads.length) {
+    container.innerHTML = '<div class="empty">' + esc(t("downloads.empty")) + '</div>';
+    return;
+  }
+  container.innerHTML = S.downloads.slice().reverse().map((d) => {
+    const pct = d.total ? " — " + Math.min(100, Math.round((d.bytes / d.total) * 100)) + "%" : "";
+    const cls = d.state === "done" ? "ok" : (d.state === "failed" || d.state === "denied") ? "err" : "";
+    const actions = d.state === "pending"
+      ? '<div class="dl-actions"><button class="btn primary sm" data-dl-accept="' + d.id + '">' + esc(t("downloads.accept")) + '</button>' +
+        '<button class="btn sm" data-dl-refuse="' + d.id + '">' + esc(t("downloads.refuse")) + '</button></div>'
+      : '';
+    return '<div class="dl-item"><div class="dl-main">' +
+      '<div class="dl-name">' + esc(d.filename) + '</div>' +
+      '<div class="dl-sub">' + esc(d.domain || "") + ' · ' + (compact ? "" : esc(dlStateLabel(d.state)) + pct) +
+      (d.state === "done" && d.path ? ' · ' + esc(d.path) : '') +
+      (d.error ? ' · ' + esc(d.error) : '') + '</div></div>' +
+      '<span class="badge ' + cls + '">' + esc(dlStateLabel(d.state)) + '</span>' + actions + '</div>';
+  }).join("");
+  container.querySelectorAll("[data-dl-accept]").forEach((btn) => {
+    btn.onclick = () => acceptDownload(Number(btn.dataset.dlAccept));
+  });
+  container.querySelectorAll("[data-dl-refuse]").forEach((btn) => {
+    btn.onclick = () => refuseDownload(Number(btn.dataset.dlRefuse));
+  });
+}
+async function acceptDownload(id){
+  try { await invoke("download_accept", { id }); } catch (e) { toast(String(e)); }
+  if (S.overlay === "download-request" && S.dlPrompt === id) closeOverlay();
+  if (S.overlay === "downloads") openDownloads();
+}
+async function refuseDownload(id){
+  try { await invoke("download_refuse", { id }); } catch (e) { toast(String(e)); }
+  S.downloads.forEach((d) => { if (d.id === id && d.state === "pending") d.state = "denied"; });
+  if (S.overlay === "download-request" && S.dlPrompt === id) closeOverlay();
+  if (S.overlay === "downloads") openDownloads();
+}
+async function openDownloads(){
+  await openPanel("downloads");
+  try { S.downloads = await invoke("downloads_list"); } catch (e) {}
+  const body = '<div id="dl-list"></div>';
+  showSheet(t("downloads.title"), body);
+  renderDownloadsInto(sheetEl.querySelector("#dl-list"), false);
+}
+async function showDownloadPrompt(id){
+  S.downloads = await invoke("downloads_list").catch(() => S.downloads);
+  const item = S.downloads.find((d) => d.id === id);
+  if (!item) return;
+  if (S.overlay && S.overlay !== "download-request" && S.overlay !== "suggest") {
+    // Un panneau est déjà ouvert : on garde la demande en attente dans Téléchargements.
+    toast(t("downloads.requested"));
+    return;
+  }
+  S.dlPrompt = id;
+  await openPanel("download-request");
+  const body =
+    '<p style="margin:6px 0 10px;font-weight:600">' + esc(t("downloads.requested")) + '</p>' +
+    '<div class="line"><span>' + esc(t("downloads.title")) + '</span><span class="v">' + esc(item.filename) + '</span></div>' +
+    '<div class="line"><span>Site</span><span class="v">' + esc(item.domain || item.url) + '</span></div>' +
+    '<p style="color:var(--dim);font-size:12px;margin:10px 0 0">' + esc(t("downloads.requestedSub")) + '</p>' +
+    '<div class="sheet-foot" style="border-top:1px solid var(--line);margin-top:14px;padding:12px 0 0">' +
+      '<button class="btn" id="dl-refuse">' + esc(t("downloads.refuse")) + '</button>' +
+      '<button class="btn primary" id="dl-accept">' + esc(t("downloads.accept")) + '</button></div>';
+  showSheet(t("downloads.title"), body);
+  const accept = sheetEl.querySelector("#dl-accept");
+  if (accept) accept.onclick = () => acceptDownload(id);
+  const refuse = sheetEl.querySelector("#dl-refuse");
+  if (refuse) refuse.onclick = () => refuseDownload(id);
+}
+function applyDownloadsUpdate(list){
+  S.downloads = list || [];
+  S.pendingDownloads = S.downloads.filter((d) => d.state === "pending");
+  if (S.overlay === "downloads") {
+    const box = sheetEl.querySelector("#dl-list");
+    if (box) renderDownloadsInto(box, false);
+  }
+  if (S.overlay === "download-request") {
+    const item = S.downloads.find((d) => d.id === S.dlPrompt);
+    if (!item || item.state !== "pending") closeOverlay();
+  }
+  const dlBtn = $("#btn-downloads");
+  if (dlBtn) dlBtn.classList.toggle("dot", S.downloads.some((d) => d.state === "pending"));
 }
 let toastTimer = 0;
 function toast(message){
@@ -954,9 +1442,9 @@ function renderSuggest(){
   sheetEl.className = "sheet suggest-sheet";
   const rows = S.suggest.map((s, i) =>
     '<button class="sug' + (i === S.sel ? " sel" : "") + '" data-i="' + i + '">' +
-      '<span class="sug-kind">' + (s.kind === "bookmark" ? "★" : "↺") + '</span>' +
+      '<span class="sug-kind">' + (s.kind === "bookmark" ? "★" : s.kind === "search" ? "⌕" : "↺") + '</span>' +
       '<span class="sug-text"><span class="sug-title">' + esc(s.title || s.url) + '</span>' +
-      '<span class="sug-url">' + esc(s.url) + '</span></span></button>'
+      (s.kind === "search" ? '' : '<span class="sug-url">' + esc(s.url) + '</span>') + '</span></button>'
   ).join("");
   sheetEl.innerHTML = rows ? '<div class="sug-list">' + rows + '</div>' : '<div class="empty">' + esc(t("history.empty")) + '</div>';
   sheetEl.querySelectorAll(".sug").forEach((el) => {
@@ -969,11 +1457,32 @@ function renderSuggest(){
   const sel = sheetEl.querySelector(".sug.sel");
   if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: "nearest" });
 }
+let suggestSeq = 0;
 async function refreshSuggest(){
-  try { S.suggest = await invoke("suggest", { query: urlInput.value.trim() }); }
-  catch (e) { S.suggest = []; }
+  const query = urlInput.value.trim();
+  const my = ++suggestSeq;
+  let local = [];
+  try { local = await invoke("suggest", { query }); }
+  catch (e) { local = []; }
+  if (my !== suggestSeq) return;
+  S.suggest = local;
   S.sel = -1;
   renderSuggest();
+  // Suggestions de recherche en direct (opt-out, jamais journalisées).
+  const looksLikeUrl = /^[a-z][a-z0-9+.-]*:\/\//i.test(query) || (/^[^\s]+\.[a-z]{2,}(\/|$)/i.test(query) && !query.includes(" "));
+  if (!query || S.settings.liveSuggestions === false || looksLikeUrl) return;
+  try {
+    const live = await invoke("live_suggest", { query });
+    if (my !== suggestSeq || S.overlay !== "suggest" || urlInput.value.trim() !== query) return;
+    const seen = new Set(local.map((s) => (s.title || s.url || "").toLowerCase()));
+    for (const phrase of live || []) {
+      const key = String(phrase).toLowerCase();
+      if (seen.has(key) || S.suggest.length >= 12) continue;
+      seen.add(key);
+      S.suggest.push({ kind: "search", title: String(phrase), url: String(phrase) });
+    }
+    renderSuggest();
+  } catch (e) {}
 }
 async function openSuggest(){
   await openPanel("suggest");
@@ -1003,6 +1512,7 @@ async function openMenu(){
     '<button data-act="' + act + '">' + icon(ic) + '<span>' + esc(t(key)) + '</span>' + (kbd ? '<kbd>' + kbd + '</kbd>' : '') + '</button>';
   const body = '<div class="menu">' +
     item("newtab", "plus", "menu.newTab", "Ctrl+T") +
+    item("downloads", "download", "menu.downloads", "Ctrl+J") +
     item("history", "history", "menu.history", "Ctrl+H") +
     item("bookmarks", "star", "menu.bookmarks", "Ctrl+Shift+O") +
     item("settings", "gear", "menu.settings", "Ctrl+,") +
@@ -1018,6 +1528,7 @@ async function openMenu(){
 }
 async function menuAction(act){
   if (act === "newtab") { hideOverlay(); try { await invoke("new_tab", { url: null }); } catch (e) { toast(String(e)); } }
+  else if (act === "downloads") await openDownloads();
   else if (act === "history") await openHistory();
   else if (act === "bookmarks") await openBookmarks();
   else if (act === "settings") await openSettings();
@@ -1097,25 +1608,136 @@ function options(list, selected){
 }
 async function openSettings(){
   await openPanel("settings");
+  try { S.permissions = await invoke("permissions_list"); } catch (e) {}
+  try { S.downloadRules = await invoke("download_rules_list"); } catch (e) {}
   renderSettings();
+}
+function settingsRulesHtml(){
+  const kinds = [["camera","perm.camera"],["mic","perm.mic"],["usb","perm.usb"],["notifications","perm.notifications"],["geolocation","perm.geolocation"],["clipboard","perm.clipboard"]];
+  const rows = S.downloadRules.map((r) =>
+    '<div class="rule-row"><span class="pattern">' + esc(r.pattern) + '</span>' +
+    '<span class="badge ' + (r.action === "accept" ? "ok" : "err") + '">' + esc(t(r.action === "accept" ? "dl.allow" : "dl.deny")) + '</span>' +
+    '<button class="row-x" data-rule-del="' + esc(r.pattern) + '" title="' + esc(t("common.close")) + '">×</button></div>'
+  ).join("");
+  const permRows = S.permissions.map((p) => {
+    const k = kinds.find((x) => x[0] === p.kind);
+    return '<div class="rule-row"><span class="pattern">' + esc(p.origin) + ' · ' + esc(k ? t(k[1]) : p.kind) + '</span>' +
+      '<button class="badge ' + (p.decision === "allow" ? "ok" : "err") + '" data-perm-toggle="' + esc(p.origin + "|" + p.kind + "|" + (p.decision === "allow" ? "deny" : "allow")) + '">' +
+      esc(t(p.decision === "allow" ? "perm.allow" : "perm.deny")) + '</button>' +
+      '<button class="row-x" data-perm-del="' + esc(p.origin) + '" title="' + esc(t("perm.revoke")) + '">×</button></div>';
+  }).join("");
+  return { kinds, rulesHtml: rows, permRows };
 }
 function renderSettings(){
   const s = S.settings;
+  const { kinds, rulesHtml, permRows } = settingsRulesHtml();
+  const kindOpts = kinds.map(([v, k]) => '<option value="' + v + '">' + esc(t(k)) + '</option>').join("");
   const body =
     '<div class="section-title">' + esc(t("settings.appearance")) + '</div>' + themeCards(s.theme) +
     '<div class="field"><span>' + esc(t("settings.language")) + '</span><select id="set-lang">' + options(LANGS, s.language) + '</select></div>' +
     '<div class="field"><span>' + esc(t("settings.search")) + '</span><select id="set-engine">' + options(ENGINES, s.searchEngine) + '</select></div>' +
     '<label class="check"><input type="checkbox" id="set-auto"' + (s.autoUpdate ? " checked" : "") + '><span>' + esc(t("settings.autoUpdate")) +
     '<small>' + esc(t("onb.autoUpdateHint")) + '</small></span></label>' +
+    '<label class="check"><input type="checkbox" id="set-safari"' + (s.safariVisualRefresh !== false ? " checked" : "") + '><span>' + esc(t("settings.safari")) + '</span></label>' +
+
+    '<div class="section-title">' + esc(t("settings.tabs")) + '</div>' +
+    '<div class="field"><span>' + esc(t("settings.tabDisplay")) + '</span><select id="set-tabmode">' +
+      options([["both", t("tabs.both")], ["icon", t("tabs.icon")], ["title", t("tabs.title")]], s.tabDisplayMode || "both") + '</select></div>' +
+    '<div class="field"><span>' + esc(t("settings.links")) + '</span><select id="set-linkpos">' +
+      options([["adjacent", t("links.adjacent")], ["end", t("links.end")]], s.linkOpenPosition || "adjacent") + '</select></div>' +
+
+    '<div class="section-title">' + esc(t("settings.newtab")) + '</div>' +
+    '<div class="field"><span>' + esc(t("settings.newtab")) + '</span><select id="set-ntmode">' +
+      options([["builtin", t("newtab.builtin")], ["url", t("newtab.custom")]], s.newTabMode || "builtin") + '</select></div>' +
+    ((s.newTabMode || "builtin") === "url"
+      ? '<div class="field"><span>' + esc(t("settings.newtabUrl")) + '</span><input id="set-nturl" type="text" spellcheck="false" value="' + esc(s.newTabUrl || "") + '" style="height:36px;border-radius:9px;border:1px solid var(--line);background:var(--field);padding:0 10px;outline:none"></div>'
+      : '') +
+    '<label class="check"><input type="checkbox" id="set-livesug"' + (s.liveSuggestions !== false ? " checked" : "") + '>' +
+    '<span>' + esc(t("settings.liveSuggest")) + '<small>' + esc(t("settings.liveHint")) + '</small></span></label>' +
+
+    '<div class="section-title">' + esc(t("settings.downloads")) + '</div>' +
+    '<label class="check"><input type="checkbox" id="set-dlauto"' + (s.downloadAutoAccept ? " checked" : "") + '>' +
+    '<span>' + esc(t("dl.autoAccept")) + '<small>' + esc(t("dl.autoHint")) + '</small></span></label>' +
+    '<div class="field"><span>' + esc(t("dl.rules")) + '</span>' + (rulesHtml || '<div style="color:var(--dim);font-size:12px;padding:4px 0">—</div>') +
+    '<div class="rule-add"><input id="rule-pattern" type="text" spellcheck="false" placeholder="' + esc(t("dl.rulePh")) + '">' +
+    '<select id="rule-action"><option value="accept">' + esc(t("dl.allow")) + '</option><option value="deny">' + esc(t("dl.deny")) + '</option></select>' +
+    '<button class="btn sm" id="rule-add">' + esc(t("dl.add")) + '</button></div></div>' +
+
+    '<div class="section-title">' + esc(t("settings.privacy")) + '</div>' +
+    '<div class="field"><span>' + esc(t("settings.permissions")) + '</span>' + (permRows || '<div style="color:var(--dim);font-size:12px;padding:4px 0">—</div>') +
+    '<div class="rule-add"><input id="perm-origin" type="text" spellcheck="false" placeholder="' + esc(t("perm.originPh")) + '">' +
+    '<select id="perm-kind">' + kindOpts + '</select>' +
+    '<select id="perm-decision"><option value="allow">' + esc(t("perm.allow")) + '</option><option value="deny">' + esc(t("perm.deny")) + '</option></select>' +
+    '<button class="btn sm" id="perm-add">' + esc(t("perm.add")) + '</button></div></div>' +
     '<div class="line"><span>' + esc(t("settings.version")) + '</span><span class="v">Plazm Browser ' + esc(S.version) + '</span></div>';
   showSheet(t("menu.settings"), body);
   bindThemeCards(async (id) => { await updateSettings({ theme: id }); if (S.overlay === "settings") renderSettings(); });
-  const lang = $("#set-lang");
-  if (lang) lang.onchange = async () => { await updateSettings({ language: lang.value }); if (S.overlay === "settings") renderSettings(); };
-  const engine = $("#set-engine");
-  if (engine) engine.onchange = async () => { await updateSettings({ searchEngine: engine.value }); };
-  const auto = $("#set-auto");
-  if (auto) auto.onchange = async () => { await updateSettings({ autoUpdate: auto.checked }); };
+  const bind = (sel, fn, ev) => { const el = $(sel); if (el) el[ev || "onchange"] = fn; };
+  bind("#set-lang", async () => { await updateSettings({ language: $("#set-lang").value }); if (S.overlay === "settings") renderSettings(); });
+  bind("#set-engine", async () => { await updateSettings({ searchEngine: $("#set-engine").value }); });
+  bind("#set-auto", async () => { await updateSettings({ autoUpdate: $("#set-auto").checked }); });
+  bind("#set-safari", async () => { await updateSettings({ safariVisualRefresh: $("#set-safari").checked }); });
+  bind("#set-tabmode", async () => { await updateSettings({ tabDisplayMode: $("#set-tabmode").value }); if (S.overlay === "settings") renderSettings(); });
+  bind("#set-linkpos", async () => { await updateSettings({ linkOpenPosition: $("#set-linkpos").value }); });
+  bind("#set-ntmode", async () => { await updateSettings({ newTabMode: $("#set-ntmode").value }); if (S.overlay === "settings") renderSettings(); });
+  const nturl = $("#set-nturl");
+  if (nturl) nturl.onchange = async () => { await updateSettings({ newTabUrl: nturl.value.trim() }); };
+  bind("#set-livesug", async () => { await updateSettings({ liveSuggestions: $("#set-livesug").checked }); });
+  bind("#set-dlauto", async () => { await updateSettings({ downloadAutoAccept: $("#set-dlauto").checked }); });
+  const ruleAdd = $("#rule-add");
+  if (ruleAdd) ruleAdd.onclick = async () => {
+    const pattern = $("#rule-pattern").value.trim();
+    const action = $("#rule-action").value;
+    if (!pattern) return;
+    try {
+      await invoke("download_rule_add", { pattern, action });
+      S.downloadRules = await invoke("download_rules_list");
+      if (S.overlay === "settings") renderSettings();
+    } catch (e) { toast(String(e)); }
+  };
+  sheetEl.querySelectorAll("[data-rule-del]").forEach((el) => {
+    el.onclick = async () => {
+      try {
+        await invoke("download_rule_remove", { pattern: el.dataset.ruleDel });
+        S.downloadRules = await invoke("download_rules_list");
+        if (S.overlay === "settings") renderSettings();
+      } catch (e) { toast(String(e)); }
+    };
+  });
+  const permAdd = $("#perm-add");
+  if (permAdd) permAdd.onclick = async () => {
+    const origin = $("#perm-origin").value.trim();
+    const kind = $("#perm-kind").value;
+    const decision = $("#perm-decision").value;
+    if (!origin) return;
+    try {
+      await invoke("permission_set", { origin, kind, decision });
+      S.permissions = await invoke("permissions_list");
+      if (S.overlay === "settings") renderSettings();
+      syncChrome();
+    } catch (e) { toast(String(e)); }
+  };
+  sheetEl.querySelectorAll("[data-perm-toggle]").forEach((el) => {
+    el.onclick = async () => {
+      const [origin, kind, decision] = el.dataset.permToggle.split("|");
+      try {
+        await invoke("permission_set", { origin, kind, decision });
+        S.permissions = await invoke("permissions_list");
+        if (S.overlay === "settings") renderSettings();
+        syncChrome();
+      } catch (e) { toast(String(e)); }
+    };
+  });
+  sheetEl.querySelectorAll("[data-perm-del]").forEach((el) => {
+    el.onclick = async () => {
+      try {
+        await invoke("permissions_clear", { origin: el.dataset.permDel });
+        S.permissions = await invoke("permissions_list");
+        if (S.overlay === "settings") renderSettings();
+        syncChrome();
+      } catch (e) { toast(String(e)); }
+    };
+  });
 }
 async function updateSettings(patch){
   S.settings = Object.assign({}, S.settings, patch, { onboardingDone: true });
@@ -1284,13 +1906,13 @@ function renderOnboarding(){
   }
 }
 async function finishOnboarding(){
-  const settings = {
+  const settings = Object.assign({}, S.settings, {
     theme: S.onb.theme,
     language: S.onb.language,
     searchEngine: S.onb.searchEngine,
     autoUpdate: S.onb.autoUpdate,
     onboardingDone: true
-  };
+  });
   S.settings = settings;
   applyTheme();
   applyLang();
@@ -1350,6 +1972,8 @@ async function toggleBookmark(){
 
 $("#btn-newtab").onclick = () => { hideOverlay(); invoke("new_tab", { url: null }).catch((e) => toast(String(e))); };
 $("#btn-menu").onclick = () => openMenu();
+$("#btn-downloads").onclick = () => openDownloads();
+$("#perm-ind").onclick = () => openSettings();
 $("#btn-back").onclick = () => invoke("go_back").catch(() => {});
 $("#btn-forward").onclick = () => invoke("go_forward").catch(() => {});
 $("#btn-reload").onclick = () => invoke("reload").catch(() => {});
@@ -1404,6 +2028,9 @@ window.addEventListener("keydown", (ev) => {
   } else if (key === "h") {
     ev.preventDefault();
     openHistory();
+  } else if (key === "j") {
+    ev.preventDefault();
+    openDownloads();
   } else if (key === "o" && ev.shiftKey) {
     ev.preventDefault();
     openBookmarks();
@@ -1456,6 +2083,28 @@ window.addEventListener("keydown", (ev) => {
     await listen("chrome:focus", () => grabOmnibox());
     await listen("update:status", () => {
       if (S.overlay === "updates") renderUpdates();
+    });
+    try { S.permissions = await invoke("permissions_list"); } catch (e) {}
+    try { S.downloadRules = await invoke("download_rules_list"); } catch (e) {}
+    try { S.downloads = await invoke("downloads_list"); } catch (e) {}
+    await listen("downloads:updated", (ev) => applyDownloadsUpdate(ev.payload));
+    await listen("download:requested", (ev) => {
+      applyDownloadsUpdate(S.downloads.concat([]));
+      invoke("downloads_list").then((list) => applyDownloadsUpdate(list)).catch(() => {});
+      showDownloadPrompt(ev.payload).catch(() => {});
+    });
+    await listen("download:progress", (ev) => {
+      const p = ev.payload || {};
+      const item = S.downloads.find((d) => d.id === p.id);
+      if (item) { item.bytes = p.bytes || item.bytes; item.total = p.total || item.total; }
+      if (S.overlay === "downloads") {
+        const box = sheetEl.querySelector("#dl-list");
+        if (box) renderDownloadsInto(box, false);
+      }
+    });
+    await listen("permission:asked", (ev) => {
+      const p = ev.payload || {};
+      toast(t("perm.asked", { origin: p.origin, kind: p.kind }));
     });
 
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {

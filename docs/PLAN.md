@@ -237,8 +237,28 @@ Livré (v0.1.0) :
 - [x] Mises à jour OTA (manifeste JSON **signé Ed25519** + SHA-256 + NSIS silencieux, ADR-013 ; v0.1.1).
 - [x] Chrome HTML/CSS/JS natif sans Node (ADR-012), persistance JSON atomique.
 
+Implémenté dans le code (v0.5, 2026-12-19, non publié — commit `feat(v0.5)`) :
+- [x] Favicons réels (canal titre `fav:`, cache `favicons.json`, data URI validées,
+  fallback lettre), mode d'affichage `both`/`icon`/`title`, réordonnancement des
+  onglets par glisser-déposer (`reorder_tab`).
+- [x] Liens `target="_blank"`/`window.open` → onglet adjacent (`on_new_window` +
+  `link_open_position` adjacent/end).
+- [x] Acceptation des téléchargements : boîte Accepter/Refuser, `pending` sans
+  écriture disque, règles domaine/extension allow/deny, `download_auto_accept`,
+  noms assainis + collisions, panneau Téléchargements, `AutomaticDownloads` aligné.
+- [x] Nouvel onglet : mode widgets (grille libre 24 colonnes, déplacer/redimensionner,
+  afficher/masquer, notes, horloge, raccourcis, citations, météo opt-in) ou URL
+  personnalisée ; disposition persistée (`newtab_get`/`newtab_set`).
+- [x] Suggestions de recherche en direct dans le nouvel onglet **et** l'omnibox
+  (`live_suggest`, debounce, fusion locale, opt-out).
+- [x] Permissions par origine (`permissions.json`, `on_permission_request`,
+  `permission:asked`, page réglages, indicateur barre d'outils pour caméra/micro/USB).
+- [x] Refonte visuelle Safari en CSS (barre translucide floutée, pilule centrée,
+  onglets compacts, `prefers-reduced-motion`), réglable via `safari_visual_refresh`.
+
 Reste à faire pour clore la Phase 1 :
-- [ ] **Onglets : favicons réels + réordonnancement** : afficher le vrai favicon du
+- [ ] **Onglets : favicons réels + réordonnancement** (reste : bouton stop, popup
+  native `window.open` avec dimensions) : afficher le vrai favicon du
   site (WebView2 `FaviconChanged` / WebKitGTK `favicon-uri`), fallback globe/lettre ;
   cache local des favicons (`favicons`) ; mode d'affichage dans les réglages :
   **icône seule / icône + titre / titre seul** ; glisser-déposer pour réordonner ;

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,14 +9,14 @@
 :root{
   --bg:#eef0f4; --bg2:#f7f8fa; --panel:#ffffff; --fg:#15181d; --dim:#6a7280;
   --line:rgba(15,20,30,.10); --accent:#3b6ef5; --accent-fg:#fff; --hover:rgba(15,20,30,.06);
-  --shadow:0 16px 44px rgba(15,20,30,.14);
+  --field:#ffffff; --shadow:0 16px 44px rgba(15,20,30,.14);
+  --glass:rgba(255,255,255,.72);
 }
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg:#15171c; --bg2:#1a1d23; --panel:#22262e; --fg:#eef1f6; --dim:#9aa4b4;
-    --line:rgba(255,255,255,.10); --accent:#5b8cff; --accent-fg:#08101f; --hover:rgba(255,255,255,.08);
-    --shadow:0 16px 50px rgba(0,0,0,.5);
-  }
+[data-theme="dark"]{
+  --bg:#15171c; --bg2:#1a1d23; --panel:#22262e; --fg:#eef1f6; --dim:#9aa4b4;
+  --line:rgba(255,255,255,.10); --accent:#5b8cff; --accent-fg:#08101f; --hover:rgba(255,255,255,.08);
+  --field:#2a2f38; --shadow:0 16px 50px rgba(0,0,0,.5);
+  --glass:rgba(34,38,46,.72);
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -26,81 +26,125 @@ body{
     radial-gradient(900px 520px at 18% 6%, rgba(91,140,255,.16), transparent 62%),
     radial-gradient(800px 520px at 84% 88%, rgba(168,85,247,.14), transparent 62%),
     linear-gradient(180deg,var(--bg2),var(--bg));
-  color:var(--fg); user-select:none;
-  display:flex; align-items:center; justify-content:center; min-height:100vh;
-  -webkit-font-smoothing:antialiased;
+  color:var(--fg); user-select:none; min-height:100vh;
+  -webkit-font-smoothing:antialiased; overflow-x:hidden;
 }
-.wrap{width:min(680px,calc(100vw - 48px));text-align:center;padding:32px 0 48px;animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+.topbar{display:flex;align-items:center;justify-content:center;gap:10px;padding:22px 16px 4px;max-width:1180px;margin:0 auto;position:relative}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.01em}
 .orb{
-  width:96px;height:96px;margin:0 auto 16px;border-radius:50%;
+  width:34px;height:34px;border-radius:50%;position:relative;flex:none;
   background:conic-gradient(from 0deg,#7c5cff,#2f6bff,#00d4ff,#a855f7,#ff5c8a,#7c5cff);
-  animation:spin 18s linear infinite;
-  box-shadow:0 0 46px rgba(100,130,255,.45);
-  position:relative;
+  animation:spin 18s linear infinite; box-shadow:0 0 22px rgba(100,130,255,.45);
 }
-.orb::after{
-  content:"";position:absolute;inset:16%;border-radius:50%;
-  background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.85),rgba(255,255,255,0) 44%);
-  mix-blend-mode:screen;opacity:.7;
+.orb::after{content:"";position:absolute;inset:18%;border-radius:50%;background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.85),rgba(255,255,255,0) 44%);mix-blend-mode:screen;opacity:.7}
+#gear{
+  position:absolute;right:16px;top:24px;width:34px;height:34px;border-radius:999px;
+  border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(18px);color:var(--fg);
+  display:grid;place-items:center;cursor:pointer;font-size:16px;
 }
-h1{font-size:26px;letter-spacing:-.02em;margin:0 0 4px;font-weight:650}
-.tag{color:var(--dim);font-size:13px;margin:0 0 26px}
-form{display:flex;align-items:center;gap:8px;height:48px;padding:0 8px 0 18px;background:var(--panel);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow)}
-form:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px rgba(91,140,255,.18),var(--shadow)}
-form svg{color:var(--dim);flex:none}
-input{flex:1;border:0;outline:none;background:transparent;color:var(--fg);font:inherit;font-size:15px;user-select:text;min-width:0}
-input::placeholder{color:var(--dim)}
-button[type=submit]{height:34px;padding:0 16px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-fg);font:inherit;font-weight:600;cursor:pointer}
-button[type=submit]:hover{filter:brightness(1.07)}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:26px}
-a.tile{
-  display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:14px;
-  text-decoration:none;color:var(--fg);font-size:12px;border:1px solid transparent;transition:background .15s,border-color .15s,transform .15s;
+#gear:hover{background:var(--hover)}
+#stage{position:relative;width:min(1120px,calc(100vw - 28px));margin:18px auto 40px;min-height:560px}
+.widget{
+  position:absolute;background:var(--glass);border:1px solid var(--line);border-radius:18px;
+  box-shadow:var(--shadow);backdrop-filter:blur(20px) saturate(1.3);padding:14px 16px;
+  display:flex;flex-direction:column;overflow:hidden;min-width:0;
+  animation:rise .35s cubic-bezier(.2,.8,.2,1) both; transition:box-shadow .15s ease;
 }
-a.tile:hover{background:var(--panel);border-color:var(--line);transform:translateY(-1px)}
-.dot{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.18)}
-.hint{margin-top:30px;color:var(--dim);font-size:12px}
-kbd{font:inherit;font-size:11px;border:1px solid var(--line);border-radius:5px;padding:1px 5px;background:var(--panel)}
+.widget.dragging{opacity:.86;box-shadow:0 22px 60px rgba(0,0,0,.28);z-index:30}
+.widget-head{display:flex;align-items:center;gap:8px;cursor:grab;margin:-4px 0 8px;flex:none;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.widget-head:active{cursor:grabbing}
+.widget-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.resize{position:absolute;right:4px;bottom:4px;width:16px;height:16px;cursor:nwse-resize;opacity:.55;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);border-radius:0 0 7px 0}
+.widget-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.widget.search-widget{background:transparent;border:0;box-shadow:none;backdrop-filter:none;padding:0;overflow:visible}
+form.search{display:flex;align-items:center;gap:8px;height:48px;padding:0 8px 0 18px;background:var(--panel);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow)}
+form.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px rgba(91,140,255,.18),var(--shadow)}
+form.search svg{color:var(--dim);flex:none}
+.search input{flex:1;border:0;outline:none;background:transparent;color:var(--fg);font:inherit;font-size:15px;user-select:text;min-width:0}
+.search input::placeholder{color:var(--dim)}
+.search button[type=submit]{height:34px;padding:0 16px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-fg);font:inherit;font-weight:600;cursor:pointer}
+.sug-box{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:5px;z-index:40;display:none;max-height:280px;overflow:auto}
+.sug-box.open{display:block}
+.sug-item{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--fg);padding:9px 11px;border-radius:9px;text-align:left;font:inherit;font-size:13.5px;cursor:pointer}
+.sug-item:hover,.sug-item.sel{background:var(--hover)}
+.sug-item .arrow{color:var(--dim);flex:none}
+.clock-time{font-size:40px;font-weight:650;letter-spacing:-.03em;line-height:1}
+.clock-date{color:var(--dim);font-size:13px}
+.shortcuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;overflow:auto}
+a.tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:12px;text-decoration:none;color:var(--fg);font-size:11.5px;border:1px solid transparent;transition:background .15s,border-color .15s,transform .15s}
+a.tile:hover{background:var(--hover);border-color:var(--line);transform:translateY(-1px)}
+.dot{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.note{flex:1;width:100%;border:0;outline:none;resize:none;background:transparent;color:var(--fg);font:inherit;font-size:13.5px;line-height:1.5;user-select:text;min-height:0}
+.quote-text{font-size:15px;line-height:1.5;font-style:italic;flex:1;display:flex;align-items:center}
+.quote-author{color:var(--dim);font-size:12px;text-align:right}
+.weather-row{display:flex;gap:6px}
+.weather-row input{flex:1;min-width:0;height:32px;border:1px solid var(--line);background:var(--field);color:var(--fg);border-radius:999px;padding:0 12px;outline:none;font:inherit;font-size:12.5px;user-select:text}
+.weather-row button{height:32px;padding:0 12px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-fg);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.weather-now{margin-top:auto;display:flex;align-items:baseline;gap:10px}
+.weather-temp{font-size:34px;font-weight:650;letter-spacing:-.02em}
+.weather-city{color:var(--dim);font-size:12.5px}
+.weather-hint{color:var(--dim);font-size:12px;line-height:1.45}
+#panels{position:fixed;inset:0;background:rgba(10,14,22,.32);backdrop-filter:blur(4px);z-index:80;display:none;align-items:flex-start;justify-content:center;padding:70px 16px}
+#panels.open{display:flex}
+.panel-card{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:18px;animation:rise .2s ease both}
+.panel-card h2{margin:0 0 12px;font-size:15px}
+.wrow{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13px}
+.wrow:last-of-type{border-bottom:0}
+.wrow input{accent-color:var(--accent);width:16px;height:16px}
+.panel-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.btn{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;font:inherit}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.hidden{display:none!important}
 @keyframes spin{to{transform:rotate(360deg)}}
-@keyframes rise{from{opacity:0;transform:translateY(12px)}}
-@media (max-width:520px){.tiles{grid-template-columns:repeat(2,1fr)}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="orb"></div>
-  <h1>Plazm Browser</h1>
-  <p class="tag" id="tag"></p>
-  <form action="https://duckduckgo.com/" method="get">
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-    <input type="text" name="q" id="q" autocomplete="off" spellcheck="false" placeholder="Search the web">
-    <button type="submit" id="go">Search</button>
-  </form>
-  <div class="tiles" id="tiles"></div>
-  <p class="hint"><span id="hint"></span></p>
+<div class="topbar">
+  <div class="brand"><div class="orb"></div><span>Plazm Browser</span></div>
+  <button id="gear" title="Widgets">⚙</button>
+</div>
+<div id="stage"></div>
+<div id="panels">
+  <div class="panel-card">
+    <h2 id="panel-title">Widgets</h2>
+    <div id="widget-toggles"></div>
+    <div class="panel-foot">
+      <button class="btn" id="reset-layout"></button>
+      <button class="btn primary" id="close-panel"></button>
+    </div>
+  </div>
 </div>
 <script>
 const T = {
-  en:{tag:"Fast, light, private.",ph:"Search the web",go:"Search",hint:"Press Ctrl+L to type an address"},
-  fr:{tag:"Rapide, léger, privé.",ph:"Rechercher sur le web",go:"Rechercher",hint:"Appuyez sur Ctrl+L pour saisir une adresse"},
-  ru:{tag:"Быстро, легко, приватно.",ph:"Поиск в интернете",go:"Найти",hint:"Нажмите Ctrl+L, чтобы ввести адрес"},
-  it:{tag:"Veloce, leggero, privato.",ph:"Cerca sul web",go:"Cerca",hint:"Premi Ctrl+L per inserire un indirizzo"},
-  es:{tag:"Rápido, ligero, privado.",ph:"Buscar en la web",go:"Buscar",hint:"Pulsa Ctrl+L para escribir una dirección"},
-  de:{tag:"Schnell, leicht, privat.",ph:"Im Web suchen",go:"Suchen",hint:"Ctrl+L drücken, um eine Adresse einzugeben"},
-  pt:{tag:"Rápido, leve, privado.",ph:"Pesquisar na web",go:"Pesquisar",hint:"Pressione Ctrl+L para digitar um endereço"},
-  pl:{tag:"Szybko, lekko, prywatnie.",ph:"Szukaj w sieci",go:"Szukaj",hint:"Naciśnij Ctrl+L, aby wpisać adres"},
-  tr:{tag:"Hızlı, hafif, gizli.",ph:"Web'de ara",go:"Ara",hint:"Adres yazmak için Ctrl+L'ye basın"},
-  zh:{tag:"快速、轻量、私密。",ph:"搜索网络",go:"搜索",hint:"按 Ctrl+L 输入地址"},
-  ja:{tag:"速く、軽く、プライベート。",ph:"ウェブを検索",go:"検索",hint:"Ctrl+L でアドレスを入力"}
+  en:{search:"Search the web",go:"Search",widgets:"Widgets",close:"Close",reset:"Reset layout",clock:"Clock",shortcuts:"Shortcuts",notes:"Notes",weather:"Weather",quote:"Quote",city:"City",get:"Show",weatherHint:"Opt-in: sends only this city name to Open-Meteo when you click Show.",quoteText:"Simple things should be simple, complex things should be possible.",quoteAuthor:"Alan Kay",suggestions:"Suggestions",noSug:"No suggestions"},
+  fr:{search:"Rechercher sur le web",go:"Rechercher",widgets:"Widgets",close:"Fermer",reset:"Réinitialiser",clock:"Horloge",shortcuts:"Raccourcis",notes:"Notes",weather:"Météo",quote:"Citation",city:"Ville",get:"Afficher",weatherHint:"Opt-in : seul le nom de la ville est envoyé à Open-Meteo quand vous cliquez sur Afficher.",quoteText:"Les choses simples doivent être simples, les choses complexes doivent être possibles.",quoteAuthor:"Alan Kay",suggestions:"Suggestions",noSug:"Aucune suggestion"},
+  ru:{search:"Поиск в интернете",go:"Найти",widgets:"Виджеты",close:"Закрыть",reset:"Сбросить",clock:"Часы",shortcuts:"Ярлыки",notes:"Заметки",weather:"Погода",quote:"Цитата",city:"Город",get:"Показать",weatherHint:"Только название города отправляется в Open-Meteo по нажатию.",quoteText:"Простое должно быть простым, сложное — возможным.",quoteAuthor:"Алан Кэй",suggestions:"Подсказки",noSug:"Нет подсказок"},
+  it:{search:"Cerca sul web",go:"Cerca",widgets:"Widget",close:"Chiudi",reset:"Reimposta",clock:"Orologio",shortcuts:"Scorciatoie",notes:"Note",weather:"Meteo",quote:"Citazione",city:"Città",get:"Mostra",weatherHint:"Solo il nome della città viene inviato a Open-Meteo.",quoteText:"Le cose semplici dovrebbero essere semplici, quelle complesse possibili.",quoteAuthor:"Alan Kay",suggestions:"Suggerimenti",noSug:"Nessun suggerimento"},
+  es:{search:"Buscar en la web",go:"Buscar",widgets:"Widgets",close:"Cerrar",reset:"Restablecer",clock:"Reloj",shortcuts:"Accesos",notes:"Notas",weather:"Clima",quote:"Cita",city:"Ciudad",get:"Mostrar",weatherHint:"Solo el nombre de la ciudad se envía a Open-Meteo.",quoteText:"Lo simple debe ser simple, lo complejo debe ser posible.",quoteAuthor:"Alan Kay",suggestions:"Sugerencias",noSug:"Sin sugerencias"},
+  de:{search:"Im Web suchen",go:"Suchen",widgets:"Widgets",close:"Schließen",reset:"Zurücksetzen",clock:"Uhr",shortcuts:"Verknüpfungen",notes:"Notizen",weather:"Wetter",quote:"Zitat",city:"Stadt",get:"Anzeigen",weatherHint:"Nur der Städtename wird an Open-Meteo gesendet.",quoteText:"Einfaches sollte einfach sein, Komplexes möglich.",quoteAuthor:"Alan Kay",suggestions:"Vorschläge",noSug:"Keine Vorschläge"},
+  pt:{search:"Pesquisar na web",go:"Pesquisar",widgets:"Widgets",close:"Fechar",reset:"Redefinir",clock:"Relógio",shortcuts:"Atalhos",notes:"Notas",weather:"Clima",quote:"Citação",city:"Cidade",get:"Mostrar",weatherHint:"Apenas o nome da cidade é enviado ao Open-Meteo.",quoteText:"O simples deve ser simples, o complexo possível.",quoteAuthor:"Alan Kay",suggestions:"Sugestões",noSug:"Sem sugestões"},
+  pl:{search:"Szukaj w sieci",go:"Szukaj",widgets:"Widżety",close:"Zamknij",reset:"Resetuj",clock:"Zegar",shortcuts:"Skróty",notes:"Notatki",weather:"Pogoda",quote:"Cytat",city:"Miasto",get:"Pokaż",weatherHint:"Do Open-Meteo wysyłana jest tylko nazwa miasta.",quoteText:"Proste rzeczy powinny być proste, złożone możliwe.",quoteAuthor:"Alan Kay",suggestions:"Podpowiedzi",noSug:"Brak podpowiedzi"},
+  tr:{search:"Web'de ara",go:"Ara",widgets:"Widget'lar",close:"Kapat",reset:"Sıfırla",clock:"Saat",shortcuts:"Kısayollar",notes:"Notlar",weather:"Hava durumu",quote:"Alıntı",city:"Şehir",get:"Göster",weatherHint:"Open-Meteo'ya yalnızca şehir adı gönderilir.",quoteText:"Basit şeyler basit, karmaşık şeyler mümkün olmalı.",quoteAuthor:"Alan Kay",suggestions:"Öneriler",noSug:"Öneri yok"},
+  zh:{search:"搜索网络",go:"搜索",widgets:"小部件",close:"关闭",reset:"重置布局",clock:"时钟",shortcuts:"快捷方式",notes:"笔记",weather:"天气",quote:"名言",city:"城市",get:"显示",weatherHint:"仅在点击时向 Open-Meteo 发送城市名称。",quoteText:"简单的事应当简单，复杂的事应当可能。",quoteAuthor:"艾伦·凯",suggestions:"搜索建议",noSug:"无建议"},
+  ja:{search:"ウェブを検索",go:"検索",widgets:"ウィジェット",close:"閉じる",reset:"リセット",clock:"時計",shortcuts:"ショートカット",notes:"メモ",weather:"天気",quote:"引用",city:"都市",get:"表示",weatherHint:"「表示」を押した時だけ都市名を Open-Meteo に送信します。",quoteText:"単純なことは単純に、複雑なことは可能に。",quoteAuthor:"アラン・ケイ",suggestions:"候補",noSug:"候補なし"}
 };
 const lang = Object.prototype.hasOwnProperty.call(T, (navigator.language || "en").slice(0,2).toLowerCase()) ? navigator.language.slice(0,2).toLowerCase() : "en";
-const txt = T[lang];
+const txt = T[lang] || T.en;
 document.documentElement.lang = lang;
-document.getElementById("tag").textContent = txt.tag;
-document.getElementById("q").placeholder = txt.ph;
-document.getElementById("go").textContent = txt.go;
-document.getElementById("hint").innerHTML = txt.hint.replace("Ctrl+L", "<kbd>Ctrl+L</kbd>");
+const tr = (k) => txt[k] ?? T.en[k] ?? k;
 
+const TAURI = window.__TAURI__ && window.__TAURI__.core;
+const invoke = TAURI ? TAURI.invoke : null;
+
+const ENGINES = {
+  duckduckgo:"https://duckduckgo.com/?q=", google:"https://www.google.com/search?q=",
+  bing:"https://www.bing.com/search?q=", startpage:"https://www.startpage.com/sp/search?query=",
+  brave:"https://search.brave.com/search?q=", qwant:"https://www.qwant.com/?q=",
+  ecosia:"https://www.ecosia.org/search?q=", yandex:"https://yandex.com/search/?text="
+};
 const LINKS = [
   ["Wikipedia","https://www.wikipedia.org/","#5b6b7a"],
   ["GitHub","https://github.com/","#24292f"],
@@ -111,20 +155,334 @@ const LINKS = [
   ["Stack Overflow","https://stackoverflow.com/","#d97706"],
   ["Qwant","https://www.qwant.com/","#5b5bd6"]
 ];
-const tiles = document.getElementById("tiles");
-for (const [name, url, color] of LINKS) {
-  const a = document.createElement("a");
-  a.className = "tile";
-  a.href = url;
-  const dot = document.createElement("span");
-  dot.className = "dot";
-  dot.style.background = color;
-  dot.textContent = name.slice(0, 1);
-  const label = document.createElement("span");
-  label.textContent = name;
-  a.append(dot, label);
-  tiles.append(a);
+const WIDGET_META = [
+  ["search","search"],["clock","clock"],["shortcuts","shortcuts"],["notes","notes"],["weather","weather"],["quote","quote"]
+];
+const DEFAULTS = {
+  widgets: {
+    search:{x:3,y:1,w:18,h:3},
+    clock:{x:3,y:5,w:8,h:4},
+    quote:{x:12,y:5,w:9,h:4},
+    shortcuts:{x:3,y:10,w:12,h:5},
+    notes:{x:16,y:10,w:5,h:6},
+    weather:{x:3,y:16,w:8,h:5}
+  },
+  hidden: [],
+  notes: "",
+  city: "",
+  weatherOptIn: false,
+  weather: null
+};
+const COLS = 24, ROW_H = 30;
+let state = null, settings = { theme:"system", searchEngine:"duckduckgo", liveSuggestions:true };
+let stage = document.getElementById("stage");
+let seq = 0, drag = null, sugIndex = -1, sugItems = [];
+
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function mergeState(saved){
+  const base = clone(DEFAULTS);
+  if (!saved || typeof saved !== "object") return base;
+  if (saved.widgets && typeof saved.widgets === "object") {
+    for (const [k,v] of Object.entries(saved.widgets)) {
+      if (base.widgets[k] && v && typeof v === "object") {
+        base.widgets[k] = { x:Number.isFinite(v.x)?v.x:base.widgets[k].x, y:Number.isFinite(v.y)?v.y:base.widgets[k].y,
+          w:Number.isFinite(v.w)?v.w:base.widgets[k].w, h:Number.isFinite(v.h)?v.h:base.widgets[k].h };
+      }
+    }
+  }
+  if (Array.isArray(saved.hidden)) base.hidden = saved.hidden.filter((x) => typeof x === "string");
+  if (typeof saved.notes === "string") base.notes = saved.notes.slice(0, 20000);
+  if (typeof saved.city === "string") base.city = saved.city.slice(0, 80);
+  if (saved.weatherOptIn === true) base.weatherOptIn = true;
+  if (saved.weather && typeof saved.weather === "object") base.weather = saved.weather;
+  return base;
 }
+let saveTimer = 0;
+function saveState(){
+  try { localStorage.setItem("plazm-newtab", JSON.stringify(state)); } catch (e) {}
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    if (invoke) invoke("newtab_set", { state }).catch(() => {});
+  }, 250);
+}
+function applyTheme(){
+  const t = settings.theme || "system";
+  let dark = false;
+  if (t === "system") dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  else dark = ["dark","midnight","nord","dracula","neon","coffee"].includes(t);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+}
+function searchUrl(q){
+  const engine = ENGINES[settings.searchEngine] ? settings.searchEngine : "duckduckgo";
+  return ENGINES[engine] + encodeURIComponent(q);
+}
+function go(url){ if (url) location.href = url; }
+function el(tag, cls, text){
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+function gridPos(w){
+  const colW = stage.clientWidth / COLS;
+  w.style.left = (w._x * colW) + "px";
+  w.style.top = (w._y * ROW_H) + "px";
+  w.style.width = Math.max(90, w._w * colW - 8) + "px";
+  w.style.height = Math.max(60, w._h * ROW_H - 8) + "px";
+}
+function bindDrag(node, id){
+  const head = node.querySelector(".widget-head");
+  const res = node.querySelector(".resize");
+  if (head) head.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0 || ev.target.closest("button,input,textarea")) return;
+    ev.preventDefault();
+    drag = { mode:"move", id, node, startX: ev.clientX, startY: ev.clientY, x: node._x, y: node._y, w: node._w, h: node._h };
+    node.classList.add("dragging");
+    try { head.setPointerCapture(ev.pointerId); } catch (e) {}
+  });
+  if (res) res.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0) return;
+    ev.preventDefault(); ev.stopPropagation();
+    drag = { mode:"resize", id, node, startX: ev.clientX, startY: ev.clientY, x: node._x, y: node._y, w: node._w, h: node._h };
+    node.classList.add("dragging");
+    try { res.setPointerCapture(ev.pointerId); } catch (e) {}
+  });
+}
+window.addEventListener("pointermove", (ev) => {
+  if (!drag) return;
+  const colW = stage.clientWidth / COLS;
+  const dx = Math.round((ev.clientX - drag.startX) / colW);
+  const dy = Math.round((ev.clientY - drag.startY) / ROW_H);
+  const n = drag.node;
+  if (drag.mode === "move") {
+    n._x = Math.max(0, Math.min(COLS - n._w, drag.x + dx));
+    n._y = Math.max(0, drag.y + dy);
+  } else {
+    n._w = Math.max(3, Math.min(COLS - n._x, drag.w + dx));
+    n._h = Math.max(2, drag.h + dy);
+  }
+  gridPos(n);
+});
+window.addEventListener("pointerup", () => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  d.node.classList.remove("dragging");
+  state.widgets[d.id] = { x:d.node._x, y:d.node._y, w:d.node._w, h:d.node._h };
+  refreshStageHeight(); saveState();
+});
+function refreshStageHeight(){
+  let maxY = 14;
+  for (const [id] of WIDGET_META) {
+    if (state.hidden.includes(id)) continue;
+    const w = state.widgets[id];
+    maxY = Math.max(maxY, w.y + w.h);
+  }
+  stage.style.minHeight = Math.max(420, maxY * ROW_H + 20) + "px";
+}
+
+let searchInput = null, sugBox = null;
+function renderWidgets(){
+  stage.innerHTML = "";
+  for (const [id] of WIDGET_META) {
+    if (state.hidden.includes(id)) continue;
+    const pos = state.widgets[id];
+    const card = el("div", "widget widget-" + id + (id === "search" ? " search-widget" : ""));
+    card.dataset.id = id;
+    card._x = pos.x; card._y = pos.y; card._w = pos.w; card._h = pos.h;
+    if (id !== "search") {
+      const head = el("div", "widget-head");
+      head.append(el("span", "widget-title", tr(id)));
+      card.append(head);
+      card.append(el("div", "resize"));
+    }
+    const body = el("div", "widget-body");
+    if (id === "search") buildSearch(body);
+    else if (id === "clock") buildClock(body);
+    else if (id === "shortcuts") buildShortcuts(body);
+    else if (id === "notes") buildNotes(body);
+    else if (id === "weather") buildWeather(body);
+    else if (id === "quote") buildQuote(body);
+    card.append(body);
+    bindDrag(card, id);
+    gridPos(card);
+    stage.append(card);
+  }
+  refreshStageHeight();
+  updateClock();
+}
+function buildSearch(body){
+  const form = el("form", "search");
+  form.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+  const input = el("input");
+  input.type = "text"; input.autocomplete = "off"; input.spellcheck = false; input.placeholder = tr("search");
+  const btn = el("button", "", tr("go")); btn.type = "submit";
+  form.append(input, btn);
+  body.append(form);
+  sugBox = el("div", "sug-box");
+  body.append(sugBox);
+  searchInput = input;
+  let timer = 0;
+  input.addEventListener("input", () => {
+    const q = input.value.trim();
+    sugIndex = -1;
+    clearTimeout(timer);
+    if (!q) { sugBox.classList.remove("open"); sugBox.innerHTML = ""; return; }
+    timer = setTimeout(async () => {
+      if (!settings.liveSuggestions || !invoke) { sugBox.classList.remove("open"); return; }
+      const my = ++seq;
+      let items = [];
+      try { items = await invoke("live_suggest", { query: q }); } catch (e) { items = []; }
+      if (my !== seq) return;
+      sugItems = Array.isArray(items) ? items : [];
+      renderSuggestions();
+    }, 150);
+  });
+  input.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowDown" && sugItems.length) { ev.preventDefault(); sugIndex = (sugIndex + 1) % sugItems.length; renderSuggestions(); }
+    else if (ev.key === "ArrowUp" && sugItems.length) { ev.preventDefault(); sugIndex = (sugIndex - 1 + sugItems.length) % sugItems.length; renderSuggestions(); }
+    else if (ev.key === "Enter") {
+      if (sugIndex >= 0 && sugItems[sugIndex]) { ev.preventDefault(); go(searchUrl(sugItems[sugIndex])); }
+    } else if (ev.key === "Escape") { sugBox.classList.remove("open"); }
+  });
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const q = input.value.trim();
+    if (q) go(sugIndex >= 0 && sugItems[sugIndex] ? searchUrl(sugItems[sugIndex]) : searchUrl(q));
+  });
+  input.addEventListener("blur", () => setTimeout(() => sugBox.classList.remove("open"), 140));
+  input.addEventListener("focus", () => { if (sugItems.length) sugBox.classList.add("open"); });
+}
+function renderSuggestions(){
+  if (!sugBox) return;
+  if (!sugItems.length) { sugBox.classList.remove("open"); return; }
+  sugBox.innerHTML = "";
+  sugItems.forEach((s, i) => {
+    const b = el("button", "sug-item" + (i === sugIndex ? " sel" : ""));
+    b.type = "button";
+    b.append(el("span", "arrow", "↗"), el("span", "", s));
+    b.addEventListener("mousedown", (ev) => ev.preventDefault());
+    b.addEventListener("click", () => go(searchUrl(s)));
+    sugBox.append(b);
+  });
+  sugBox.classList.add("open");
+}
+let clockEls = [];
+function buildClock(body){
+  const time = el("div", "clock-time", "--:--");
+  const date = el("div", "clock-date", "");
+  body.append(time, date);
+  clockEls = [time, date];
+  updateClock();
+}
+function updateClock(){
+  if (clockEls.length !== 2) return;
+  const now = new Date();
+  clockEls[0].textContent = now.toLocaleTimeString(locale(), { hour:"2-digit", minute:"2-digit" });
+  clockEls[1].textContent = now.toLocaleDateString(locale(), { weekday:"long", day:"numeric", month:"long" });
+}
+function locale(){ return {fr:"fr-FR",ru:"ru-RU",it:"it-IT",es:"es-ES",de:"de-DE",pt:"pt-BR",pl:"pl-PL",tr:"tr-TR",zh:"zh-CN",ja:"ja-JP"}[lang] || "en-US"; }
+function buildShortcuts(body){
+  const grid = el("div", "shortcuts");
+  for (const [name, url, color] of LINKS) {
+    const a = el("a", "tile"); a.href = url;
+    const dot = el("span", "dot", name.slice(0,1)); dot.style.background = color;
+    a.append(dot, el("span", "", name));
+    grid.append(a);
+  }
+  body.append(grid);
+}
+function buildNotes(body){
+  const ta = el("textarea", "note");
+  ta.placeholder = tr("notes"); ta.value = state.notes || "";
+  ta.addEventListener("input", () => { state.notes = ta.value.slice(0, 20000); saveState(); });
+  body.append(ta);
+}
+function buildQuote(body){
+  body.append(el("div", "quote-text", "“" + tr("quoteText") + "”"), el("div", "quote-author", "— " + tr("quoteAuthor")));
+}
+function buildWeather(body){
+  if (state.weatherOptIn) {
+    const row = el("div", "weather-row");
+    const input = el("input"); input.type = "text"; input.placeholder = tr("city"); input.value = state.city || "";
+    const btn = el("button", "", tr("get")); btn.type = "button";
+    const fetchWeather = async () => {
+      const city = input.value.trim();
+      if (!city) return;
+      state.city = city; state.weatherOptIn = true;
+      try {
+        if (invoke) state.weather = await invoke("weather_fetch", { city });
+      } catch (e) { state.weather = { error: String(e), city }; }
+      saveState(); renderWidgets();
+    };
+    btn.addEventListener("click", fetchWeather);
+    input.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); fetchWeather(); } });
+    row.append(input, btn);
+    body.append(row);
+    if (state.weather && state.weather.temperature != null) {
+      const now = el("div", "weather-now");
+      now.append(el("span", "weather-temp", Math.round(state.weather.temperature) + "°C"));
+      now.append(el("span", "weather-city", state.weather.city || state.city));
+      body.append(now);
+    } else if (state.weather && state.weather.error) {
+      body.append(el("div", "weather-hint", state.weather.error));
+    } else {
+      body.append(el("div", "weather-hint", tr("weatherHint")));
+    }
+  } else {
+    body.append(el("div", "weather-hint", tr("weatherHint")));
+    const btn = el("button", "btn", tr("get")); btn.type = "button";
+    btn.addEventListener("click", () => { state.weatherOptIn = true; saveState(); renderWidgets(); });
+    body.append(btn);
+  }
+}
+
+/* ---------- Panneau widgets ---------- */
+const panels = document.getElementById("panels");
+document.getElementById("gear").title = tr("widgets");
+document.getElementById("panel-title").textContent = tr("widgets");
+document.getElementById("reset-layout").textContent = tr("reset");
+document.getElementById("close-panel").textContent = tr("close");
+function renderToggles(){
+  const box = document.getElementById("widget-toggles");
+  box.innerHTML = "";
+  for (const [id] of WIDGET_META) {
+    const row = el("label", "wrow");
+    const cb = el("input"); cb.type = "checkbox"; cb.checked = !state.hidden.includes(id);
+    cb.addEventListener("change", () => {
+      if (cb.checked) state.hidden = state.hidden.filter((x) => x !== id);
+      else if (!state.hidden.includes(id)) state.hidden.push(id);
+      saveState(); renderWidgets();
+    });
+    row.append(cb, el("span", "", tr(id)));
+    box.append(row);
+  }
+}
+document.getElementById("gear").addEventListener("click", () => { renderToggles(); panels.classList.add("open"); });
+document.getElementById("close-panel").addEventListener("click", () => panels.classList.remove("open"));
+document.getElementById("reset-layout").addEventListener("click", () => {
+  state.widgets = clone(DEFAULTS.widgets); state.hidden = [];
+  saveState(); renderWidgets(); renderToggles();
+});
+panels.addEventListener("mousedown", (ev) => { if (ev.target === panels) panels.classList.remove("open"); });
+window.addEventListener("resize", () => { for (const card of stage.querySelectorAll(".widget")) gridPos(card); });
+
+/* ---------- Démarrage ---------- */
+(async function boot(){
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem("plazm-newtab") || "null"); } catch (e) {}
+  if (invoke) {
+    try {
+      const [info, remote] = await Promise.all([invoke("bootstrap"), invoke("newtab_get")]);
+      if (info && info.settings) settings = Object.assign(settings, info.settings);
+      if (remote && typeof remote === "object" && Object.keys(remote).length) saved = remote;
+    } catch (e) {}
+  }
+  applyTheme();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if ((settings.theme || "system") === "system") applyTheme(); });
+  state = mergeState(saved);
+  renderWidgets();
+  setInterval(updateClock, 15000);
+})();
 </script>
 </body>
 </html>

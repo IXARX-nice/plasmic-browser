@@ -350,3 +350,61 @@ canal (`open:<url>`).
 - Si une page réécrit son titre pendant les 160 ms, le titre restauré peut être
   temporairement faux ; le prochain changement de titre le corrige.
 - À remplacer par un hook clavier natif quand `plasmaweb-engine` existera.
+
+---
+
+## ADR-015 — Fonctionnalités v0.5 : canal titre étendu, téléchargements et permissions côté Rust
+
+**Statut :** accepté (2026-12-19)
+
+**Contexte.** Le plan v0.5 ajoute favicons réels, liens `target="_blank"` en onglet
+adjacent, acceptation explicite des téléchargements, permissions par origine,
+suggestions de recherche en direct, nouvel onglet à widgets et refonte visuelle.
+Les webviews de contenu restent sans IPC (invariant 3) et le chrome reste local
+avec une CSP stricte (`img-src 'self' data:`, ADR-012).
+
+**Décision.**
+- **Favicons** : le script de contenu signale l'URL de l'icône via le même canal
+  titre que les raccourcis (`fav:<url>`, ADR-014). Rust la télécharge (ureq, 4 s,
+  64 Kio max, types image uniquement), la convertit en `data:image/...;base64`,
+  la met en cache par hôte dans `favicons.json` (200 entrées max) et l'expose dans
+  `TabInfo.favicon`. Le chrome n'affiche que des data URI d'image validées.
+- **Liens** : `WebviewBuilder::on_new_window` retourne toujours `Deny` et crée un
+  onglet via `core_new_tab_at` (insertion après l'onglet courant si
+  `link_open_position == "adjacent"`, sinon en fin de liste). `window.open` ne crée
+  jamais de fenêtre système non maîtrisée.
+- **Téléchargements** : `on_download` intercepte `Requested` et retourne `false` ;
+  rien n'est écrit par le moteur. Rust crée une entrée `pending` puis laisse le
+  chrome afficher « Accepter / Refuser » ; l'écriture se fait après acceptation
+  (ou automatiquement selon `download_auto_accept`/`download_rules`, une règle
+  `deny` l'emportant). Les noms sont assainis, les collisions résolues (` (n)`),
+  l'écriture passe par un fichier `.plazm-part` renommé à la fin. La permission
+  `AutomaticDownloads` suit le même réglage (anti-rafale).
+- **Permissions** : `on_permission_request` consulte `permissions.json` par
+  origine (`origin_of` : schéma + hôte + port) et type ; sans règle, Rust émet
+  `permission:asked` et retourne `Default` (boîte native WebView2) — jamais
+  d'accord silencieux. Commandes `permissions_list`/`permission_set`/`permissions_clear`.
+- **Suggestions live** : commande async `live_suggest` (spawn_blocking, ureq,
+  timeout 2 s) interrogeant l'endpoint JSON du moteur par défaut, parsée en 8
+  suggestions max ; désactivée par `live_suggestions=false` ; jamais journalisée.
+- **Nouvel onglet** : `new_tab_mode` = `builtin` (page `newtab.html` à widgets) ou
+  `url` (`new_tab_url`). Widgets en grille libre 24 colonnes (déplacement et
+  redimensionnement pointeur, aimantation), disposition persistée dans
+  `newtab.json` via `newtab_get`/`newtab_set` (et localStorage de secours ; la
+  source de vérité reste Rust quand l'IPC est disponible). Météo sur opt-in
+  explicite (`weather_fetch`, Open-Meteo, seul le nom de ville est envoyé).
+- **Réglages** : nouveaux champs `Settings` avec `#[serde(default)]` pour rester
+  rétro-compatible avec les `settings.json` v0.1.x.
+
+**Conséquences.**
+- Aucune capability supplémentaire pour les webviews de contenu ; la nouvelle
+  page nouvel onglet utilise les mêmes événements/commandes que le chrome (fenêtre
+  `main`).
+- Les téléchargements sont entièrement maîtrisés par Rust (pas de reprise/pause
+  encore ; un téléchargement refusé n'écrit rien).
+- Le refus `NewWindowResponse::Deny` + création asynchrone évite le deadlock
+  WebView2 (invariant 5).
+- WebUSB n'a pas de callback dédié dans Tauri 2.13 : géré comme permission `usb`
+  dans les réglages ; le comportement natif WebView2 reste à valider en Phase 2.
+- Mica/Acrylique natif (`DWMWA_SYSTEMBACKDROP_TYPE`) n'est pas encore activé ;
+  la refonte est purement CSS pour l'instant (`safari_visual_refresh`).

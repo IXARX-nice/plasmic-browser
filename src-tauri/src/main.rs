@@ -13,8 +13,14 @@ mod ota;
 mod store;
 
 use serde::Serialize;
+use std::collections::HashMap;
+use std::io::Read;
+use std::path::PathBuf;
 use std::sync::Mutex;
-use tauri::webview::{PageLoadEvent, WebviewBuilder};
+use std::time::Duration;
+use tauri::webview::{
+    NewWindowResponse, PageLoadEvent, PermissionKind, PermissionResponse, WebviewBuilder,
+};
 use tauri::{
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Url, WebviewUrl, Window, WindowEvent,
 };
@@ -71,6 +77,32 @@ const CONTENT_SCRIPT: &str = r##"
     const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
     if (openLink(a)) e.preventDefault();
   }, true);
+  // Favicon réel : signalé à Rust via le canal de titre (aucun IPC distant).
+  const reportFavicon = () => {
+    try {
+      let icon = null;
+      const links = [...document.querySelectorAll('link[rel]')];
+      const pick = (match) => links.find((link) => (link.getAttribute('rel') || '').toLowerCase().split(' ').some(match));
+      const found = pick((r) => r === 'icon' || r === 'shortcut' || r === 'apple-touch-icon')
+        || pick((r) => r === 'fluid-icon');
+      if (found) icon = found.href;
+      if (!icon) {
+        for (const link of links) {
+          const rel = (link.getAttribute('rel') || '').toLowerCase();
+          if (rel === 'icon' || rel === 'shortcut' || rel === 'apple-touch-icon') { icon = link.href; break; }
+        }
+      }
+      if (!icon) {
+        try { icon = new URL('/favicon.ico', location.href).href; } catch (err) { icon = ''; }
+      }
+      if (icon && /^https?:/i.test(icon)) send('fav:' + icon);
+    } catch (err) {}
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', reportFavicon);
+  else reportFavicon();
+  window.addEventListener('load', () => setTimeout(reportFavicon, 400));
+  setTimeout(reportFavicon, 1200);
+  setTimeout(reportFavicon, 3500);
 })();
 "##;
 
@@ -87,6 +119,9 @@ struct Inner {
     closed: Vec<String>,
     panel: bool,
     zoom: f64,
+    next_download_id: u32,
+    pending_downloads: HashMap<u32, PendingDownload>,
+    downloads: Vec<DownloadItem>,
 }
 
 struct Tab {
@@ -95,6 +130,28 @@ struct Tab {
     url: String,
     title: String,
     loading: bool,
+    favicon: Option<String>,
+}
+
+#[derive(Clone)]
+struct PendingDownload {
+    url: String,
+    filename: String,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DownloadItem {
+    id: u32,
+    url: String,
+    filename: String,
+    domain: String,
+    state: String,
+    path: Option<String>,
+    bytes: u64,
+    total: Option<u64>,
+    error: Option<String>,
+    started_at: u64,
 }
 
 #[derive(Clone)]
@@ -112,6 +169,7 @@ struct TabInfo {
     title: String,
     active: bool,
     loading: bool,
+    favicon: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -140,6 +198,9 @@ impl Inner {
             closed: Vec::new(),
             panel: false,
             zoom: 1.0,
+            next_download_id: 1,
+            pending_downloads: HashMap::new(),
+            downloads: Vec::new(),
         }
     }
 }
@@ -239,6 +300,7 @@ fn tab_info(inner: &Inner, tab: &Tab) -> TabInfo {
         title: tab.title.clone(),
         active: inner.active == Some(tab.id),
         loading: tab.loading,
+        favicon: tab.favicon.clone(),
     }
 }
 
@@ -369,6 +431,546 @@ fn engine_of(app: &AppHandle) -> String {
 }
 
 // ---------------------------------------------------------------------------
+// Utilitaires : origine, base64, noms de fichiers, suggestions
+// ---------------------------------------------------------------------------
+
+fn origin_of(url: &Url) -> String {
+    match (url.host_str(), url.port()) {
+        (Some(host), Some(port)) => format!("{}://{}:{port}", url.scheme(), host),
+        (Some(host), None) => format!("{}://{host}", url.scheme()),
+        _ => format!("{}://", url.scheme()),
+    }
+}
+
+fn base64_encode(bytes: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b0 = chunk[0] as u32;
+        let b1 = *chunk.get(1).unwrap_or(&0) as u32;
+        let b2 = *chunk.get(2).unwrap_or(&0) as u32;
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((n >> 18) & 63) as usize] as char);
+        out.push(TABLE[((n >> 12) & 63) as usize] as char);
+        out.push(if chunk.len() > 1 {
+            TABLE[((n >> 6) & 63) as usize] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            TABLE[(n & 63) as usize] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
+fn percent_decode(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            let hex = std::str::from_utf8(&bytes[i + 1..i + 3]).ok();
+            if let Some(v) = hex.and_then(|h| u8::from_str_radix(h, 16).ok()) {
+                out.push(v);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
+/// Nom de fichier sûr : pas de chemin, pas de caractères réservés Windows.
+fn sanitize_filename(raw: &str) -> String {
+    let decoded = percent_decode(raw);
+    let base = decoded.rsplit(['/', '\\']).next().unwrap_or("");
+    let mut cleaned = String::with_capacity(base.len());
+    for ch in base.chars() {
+        if ch.is_control() || matches!(ch, '<' | '>' | ':' | '"' | '|' | '?' | '*') {
+            cleaned.push('_');
+        } else {
+            cleaned.push(ch);
+        }
+    }
+    let trimmed = cleaned.trim().trim_matches('.').trim();
+    let mut name = if trimmed.is_empty() {
+        "download.bin".to_string()
+    } else {
+        trimmed.to_string()
+    };
+    if name.chars().count() > 120 {
+        name = name.chars().take(120).collect();
+    }
+    name
+}
+
+fn filename_from_url(url: &str) -> String {
+    let parsed = Url::parse(url).ok();
+    let last = parsed
+        .as_ref()
+        .and_then(|u| u.path_segments())
+        .and_then(|mut s| s.next_back())
+        .unwrap_or("");
+    let decoded = percent_decode(last);
+    let candidate = decoded.split(['?', '#']).next().unwrap_or(&decoded);
+    sanitize_filename(candidate)
+}
+
+fn unique_destination(dir: &std::path::Path, filename: &str) -> PathBuf {
+    let candidate = dir.join(filename);
+    if !candidate.exists() {
+        return candidate;
+    }
+    let path = std::path::Path::new(filename);
+    let stem = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("download");
+    let ext = path.extension().and_then(|e| e.to_str());
+    for i in 1..=999 {
+        let name = match ext {
+            Some(ext) => format!("{stem} ({i}).{ext}"),
+            None => format!("{stem} ({i})"),
+        };
+        let candidate = dir.join(name);
+        if !candidate.exists() {
+            return candidate;
+        }
+    }
+    dir.join(format!("{stem} ({})", store::now_ms()))
+}
+
+/// Extrait les suggestions d'une réponse JSON de moteur de recherche.
+fn parse_suggestions(engine: &str, body: &str) -> Vec<String> {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(body) else {
+        return Vec::new();
+    };
+    let mut out: Vec<String> = Vec::new();
+    let mut push = |s: &str| {
+        let s = s.trim();
+        if !s.is_empty() && !out.iter().any(|x| x == s) && out.len() < 8 {
+            out.push(s.to_string());
+        }
+    };
+    if engine == "duckduckgo" {
+        if let Some(arr) = value.as_array() {
+            for item in arr {
+                if let Some(phrase) = item.get("phrase").and_then(|p| p.as_str()) {
+                    push(phrase);
+                } else if let Some(s) = item.as_str() {
+                    push(s);
+                }
+            }
+        }
+        return out;
+    }
+    if let Some(arr) = value
+        .as_array()
+        .and_then(|a| a.get(1))
+        .and_then(|v| v.as_array())
+    {
+        for item in arr {
+            if let Some(s) = item.as_str() {
+                push(s);
+            }
+        }
+    }
+    out
+}
+
+fn live_suggest_sync(engine: &str, query: &str) -> Result<Vec<String>, String> {
+    let q = percent_encode(query);
+    let url = match engine {
+        "google" => {
+            format!("https://suggestqueries.google.com/complete/search?client=firefox&q={q}")
+        }
+        "bing" => format!("https://api.bing.com/osjson.aspx?query={q}"),
+        "brave" => format!("https://search.brave.com/api/suggest?q={q}"),
+        "yandex" => format!("https://suggest.yandex.com/suggest-ff.cgi?part={q}"),
+        _ => format!("https://duckduckgo.com/ac/?q={q}&type=list"),
+    };
+    let response = ureq::AgentBuilder::new()
+        .timeout(Duration::from_secs(2))
+        .build()
+        .get(&url)
+        .set("Accept", "application/json")
+        .call()
+        .map_err(|e| e.to_string())?;
+    let body = response.into_string().map_err(|e| e.to_string())?;
+    Ok(parse_suggestions(
+        if engine == "duckduckgo" {
+            "duckduckgo"
+        } else {
+            engine
+        },
+        &body,
+    ))
+}
+
+// ---------------------------------------------------------------------------
+// Permissions, téléchargements, favicons
+// ---------------------------------------------------------------------------
+
+fn permission_kind_str(kind: PermissionKind) -> &'static str {
+    match kind {
+        PermissionKind::Microphone => "mic",
+        PermissionKind::Camera => "camera",
+        PermissionKind::Geolocation => "geolocation",
+        PermissionKind::Notifications => "notifications",
+        PermissionKind::ClipboardRead => "clipboard",
+        PermissionKind::DisplayCapture => "display",
+        PermissionKind::Midi => "midi",
+        PermissionKind::Sensors => "sensors",
+        PermissionKind::MediaKeySystemAccess => "media-key",
+        PermissionKind::LocalFonts => "fonts",
+        PermissionKind::WindowManagement => "window-management",
+        PermissionKind::PointerLock => "pointer-lock",
+        PermissionKind::AutomaticDownloads => "automatic-downloads",
+        PermissionKind::FileSystemAccess => "filesystem",
+        PermissionKind::Autoplay => "autoplay",
+        _ => "other",
+    }
+}
+
+fn handle_permission_request(
+    app: &AppHandle,
+    webview: &tauri::Webview,
+    kind: PermissionKind,
+) -> PermissionResponse {
+    let kind_str = permission_kind_str(kind);
+    let origin = webview
+        .url()
+        .ok()
+        .map(|u| origin_of(&u))
+        .unwrap_or_default();
+    if origin.is_empty() || origin.starts_with("tauri://") {
+        return PermissionResponse::Default;
+    }
+    let st = app.state::<AppState>();
+    let Ok(store) = st.store.lock() else {
+        return PermissionResponse::Deny;
+    };
+    if matches!(kind, PermissionKind::AutomaticDownloads) {
+        // Téléchargements multiples automatiques : jamais silencieux.
+        let allowed = store.settings.download_auto_accept
+            || store.settings.download_default_action == "accept";
+        return if allowed {
+            PermissionResponse::Allow
+        } else {
+            PermissionResponse::Deny
+        };
+    }
+    let decision = store
+        .permission_decision(&origin, kind_str)
+        .map(|d| d.to_string());
+    drop(store);
+    match decision.as_deref() {
+        Some("allow") => PermissionResponse::Allow,
+        Some("deny") => PermissionResponse::Deny,
+        _ => {
+            let _ = app.emit(
+                "permission:asked",
+                serde_json::json!({ "origin": origin, "kind": kind_str }),
+            );
+            // Laisse WebView2 afficher sa boîte native : jamais d'accord muet.
+            PermissionResponse::Default
+        }
+    }
+}
+
+fn emit_downloads(app: &AppHandle) {
+    let st = app.state::<AppState>();
+    let list = st
+        .inner
+        .lock()
+        .map(|inner| inner.downloads.clone())
+        .unwrap_or_default();
+    let _ = app.emit("downloads:updated", list);
+}
+
+fn emit_download_status(
+    app: &AppHandle,
+    id: u32,
+    state: &str,
+    bytes: u64,
+    total: Option<u64>,
+    path: Option<String>,
+    error: Option<String>,
+) {
+    let st = app.state::<AppState>();
+    if let Ok(mut inner) = st.inner.lock()
+        && let Some(item) = inner.downloads.iter_mut().find(|d| d.id == id)
+    {
+        item.state = state.to_string();
+        item.bytes = bytes;
+        item.total = total;
+        item.path = path;
+        item.error = error;
+    }
+    emit_downloads(app);
+}
+
+fn start_download(app: &AppHandle, id: u32, pending: PendingDownload) {
+    let app = app.clone();
+    {
+        let st = app.state::<AppState>();
+        if let Ok(mut inner) = st.inner.lock()
+            && let Some(item) = inner.downloads.iter_mut().find(|d| d.id == id)
+        {
+            item.state = "downloading".to_string();
+        }
+    }
+    emit_downloads(&app);
+    tauri::async_runtime::spawn(async move {
+        let dir = match app.path().download_dir() {
+            Ok(dir) => dir,
+            Err(_) => match app.path().app_data_dir() {
+                Ok(dir) => dir.join("Downloads"),
+                Err(e) => {
+                    emit_download_status(&app, id, "failed", 0, None, None, Some(e.to_string()));
+                    return;
+                }
+            },
+        };
+        let app_progress = app.clone();
+        let result =
+            tauri::async_runtime::spawn_blocking(move || -> Result<(String, u64), String> {
+                std::fs::create_dir_all(&dir)
+                    .map_err(|e| format!("dossier de téléchargement : {e}"))?;
+                let dest = unique_destination(&dir, &pending.filename);
+                let response = ureq::AgentBuilder::new()
+                    .timeout_connect(Duration::from_secs(15))
+                    .timeout_read(Duration::from_secs(60))
+                    .build()
+                    .get(&pending.url)
+                    .call()
+                    .map_err(|e| format!("requête : {e}"))?;
+                let total = response
+                    .header("Content-Length")
+                    .and_then(|v| v.parse::<u64>().ok());
+                let tmp = dest.with_extension("plazm-part");
+                let mut file = std::fs::File::create(&tmp)
+                    .map_err(|e| format!("création du fichier : {e}"))?;
+                let mut reader = response.into_reader();
+                let mut buf = [0u8; 32 * 1024];
+                let mut bytes: u64 = 0;
+                let mut last_emit: u64 = 0;
+                loop {
+                    let n = reader
+                        .read(&mut buf)
+                        .map_err(|e| format!("lecture : {e}"))?;
+                    if n == 0 {
+                        break;
+                    }
+                    use std::io::Write;
+                    file.write_all(&buf[..n])
+                        .map_err(|e| format!("écriture : {e}"))?;
+                    bytes += n as u64;
+                    if bytes.saturating_sub(last_emit) >= 256 * 1024 {
+                        last_emit = bytes;
+                        let _ = app_progress.emit(
+                            "download:progress",
+                            serde_json::json!({ "id": id, "bytes": bytes, "total": total }),
+                        );
+                    }
+                }
+                drop(file);
+                std::fs::rename(&tmp, &dest).map_err(|e| format!("finalisation : {e}"))?;
+                Ok((dest.to_string_lossy().to_string(), bytes))
+            })
+            .await;
+        match result {
+            Ok(Ok((path, bytes))) => {
+                emit_download_status(&app, id, "done", bytes, Some(bytes), Some(path), None);
+            }
+            Ok(Err(err)) => {
+                emit_download_status(&app, id, "failed", 0, None, None, Some(err));
+            }
+            Err(err) => {
+                emit_download_status(&app, id, "failed", 0, None, None, Some(err.to_string()));
+            }
+        }
+    });
+}
+
+/// Toute demande de téléchargement est interceptée avant écriture disque.
+/// `true` ne serait renvoyé que si l'écriture était déjà maîtrisée par le moteur ;
+/// ici on bloque toujours et Rust télécharge lui-même après acceptation (ou auto).
+fn handle_download_event(
+    app: &AppHandle,
+    tab_id: u32,
+    event: tauri::webview::DownloadEvent<'_>,
+) -> bool {
+    if let tauri::webview::DownloadEvent::Requested { url, .. } = event {
+        let url_string = url.to_string();
+        if !matches!(url.scheme(), "http" | "https") {
+            return false;
+        }
+        let filename = filename_from_url(&url_string);
+        let domain = url.host_str().unwrap_or("").to_lowercase();
+        let auto = {
+            let st = app.state::<AppState>();
+            st.store
+                .lock()
+                .map(|s| s.download_auto_decision(&domain, &filename))
+                .unwrap_or(false)
+        };
+        let (id, pending) = {
+            let st = app.state::<AppState>();
+            let Ok(mut inner) = st.inner.lock() else {
+                return false;
+            };
+            let id = inner.next_download_id;
+            inner.next_download_id += 1;
+            inner.downloads.push(DownloadItem {
+                id,
+                url: url_string.clone(),
+                filename: filename.clone(),
+                domain: domain.clone(),
+                state: if auto {
+                    "downloading".to_string()
+                } else {
+                    "pending".to_string()
+                },
+                path: None,
+                bytes: 0,
+                total: None,
+                error: None,
+                started_at: store::now_ms(),
+            });
+            let _ = tab_id;
+            let pending = PendingDownload {
+                url: url_string,
+                filename,
+            };
+            if !auto {
+                inner.pending_downloads.insert(id, pending.clone());
+            }
+            (id, pending)
+        };
+        emit_downloads(app);
+        if auto {
+            start_download(app, id, pending);
+        } else {
+            let _ = app.emit("download:requested", id);
+        }
+    }
+    // Le moteur ne doit jamais écrire directement : Rust gère le fichier.
+    false
+}
+
+fn valid_favicon_url(raw: &str) -> Option<Url> {
+    let url = Url::parse(raw).ok()?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return None;
+    }
+    Some(url)
+}
+
+fn data_url_for_icon(content_type: &str, bytes: &[u8]) -> Option<String> {
+    let mime = match content_type
+        .split(';')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_lowercase()
+        .as_str()
+    {
+        "image/png" => "image/png",
+        "image/x-icon" | "image/vnd.microsoft.icon" | "image/ico" => "image/x-icon",
+        "image/jpeg" | "image/jpg" => "image/jpeg",
+        "image/svg+xml" => "image/svg+xml",
+        "image/webp" => "image/webp",
+        "image/gif" => "image/gif",
+        _ => return None,
+    };
+    if bytes.is_empty() || bytes.len() > 64 * 1024 {
+        return None;
+    }
+    Some(format!("data:{mime};base64,{}", base64_encode(bytes)))
+}
+
+fn fetch_favicon_bytes(url: &Url) -> Result<(String, Vec<u8>), String> {
+    let response = ureq::AgentBuilder::new()
+        .timeout(Duration::from_secs(4))
+        .build()
+        .get(url.as_str())
+        .set("Accept", "image/*,*/*;q=0.5")
+        .call()
+        .map_err(|e| e.to_string())?;
+    let content_type = response.header("Content-Type").unwrap_or("").to_string();
+    let mut bytes = Vec::new();
+    response
+        .into_reader()
+        .take(64 * 1024 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| e.to_string())?;
+    Ok((content_type, bytes))
+}
+
+async fn fetch_favicon(app: &AppHandle, tab_id: u32, raw_url: String) {
+    let Some(url) = valid_favicon_url(&raw_url) else {
+        return;
+    };
+    let host = url.host_str().unwrap_or("").to_lowercase();
+    if host.is_empty() {
+        return;
+    }
+    let cached = {
+        let st = app.state::<AppState>();
+        st.store.lock().ok().and_then(|s| s.cached_favicon(&host))
+    };
+    if let Some(data_url) = cached {
+        apply_favicon(app, tab_id, host, data_url);
+        return;
+    }
+    let fetched = tauri::async_runtime::spawn_blocking(move || fetch_favicon_bytes(&url)).await;
+    let Ok(Ok((content_type, bytes))) = fetched else {
+        return;
+    };
+    let Some(data_url) = data_url_for_icon(&content_type, &bytes) else {
+        return;
+    };
+    {
+        let st = app.state::<AppState>();
+        if let Ok(mut store) = st.store.lock() {
+            store.cache_favicon(&host, &data_url);
+        }
+    }
+    apply_favicon(app, tab_id, host, data_url);
+}
+
+fn apply_favicon(app: &AppHandle, tab_id: u32, host: String, data_url: String) {
+    let st = app.state::<AppState>();
+    let changed = {
+        let Ok(mut inner) = st.inner.lock() else {
+            return;
+        };
+        let Some(tab) = inner.tabs.iter_mut().find(|t| t.id == tab_id) else {
+            return;
+        };
+        let tab_host = Url::parse(&tab.url)
+            .ok()
+            .and_then(|u| u.host_str().map(|h| h.to_lowercase()))
+            .unwrap_or_default();
+        if tab_host != host || tab.favicon.as_deref() == Some(data_url.as_str()) {
+            false
+        } else {
+            tab.favicon = Some(data_url);
+            true
+        }
+    };
+    if changed {
+        emit_tabs(app);
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Cœur des opérations (appelables depuis les commandes et les callbacks)
 // ---------------------------------------------------------------------------
 
@@ -408,29 +1010,68 @@ async fn core_activate(app: &AppHandle, id: u32) -> Result<(), String> {
 }
 
 async fn core_new_tab(app: &AppHandle, input: Option<String>) -> Result<(), String> {
+    core_new_tab_at(app, input, None).await
+}
+
+/// Crée un onglet. `after` = identifiant de l'onglet après lequel insérer
+/// (ouverture adjacente, style Safari) ; sinon ajout en fin de liste.
+async fn core_new_tab_at(
+    app: &AppHandle,
+    input: Option<String>,
+    after: Option<u32>,
+) -> Result<(), String> {
     let engine = engine_of(app);
+    let (new_tab_mode, new_tab_url) = {
+        let st = app.state::<AppState>();
+        let store = st.store.lock().map_err(|_| "profil verrouillé")?;
+        (
+            store.settings.new_tab_mode.clone(),
+            store.settings.new_tab_url.clone(),
+        )
+    };
     let target = match input {
         Some(raw) => {
             let normalized = normalize_input(&raw, &engine)?;
             validate_url(&normalized)?;
             Some(normalized)
         }
-        None => None,
+        None => {
+            if new_tab_mode == "url" && !new_tab_url.trim().is_empty() {
+                let normalized = normalize_input(&new_tab_url, &engine)?;
+                validate_url(&normalized)?;
+                Some(normalized)
+            } else {
+                None
+            }
+        }
     };
 
     let st = app.state::<AppState>();
+    let initial_favicon = target.as_deref().and_then(|u| {
+        let host = Url::parse(u).ok()?.host_str()?.to_string();
+        st.store
+            .lock()
+            .ok()
+            .and_then(|store| store.cached_favicon(&host))
+    });
     let (id, label) = {
         let mut inner = st.inner.lock().map_err(|_| "état verrouillé")?;
         let id = inner.next_id;
         inner.next_id += 1;
         let label = format!("content-{id}");
-        inner.tabs.push(Tab {
+        let favicon = initial_favicon;
+        let tab = Tab {
             id,
             label: label.clone(),
             url: target.clone().unwrap_or_default(),
             title: String::new(),
             loading: true,
-        });
+            favicon,
+        };
+        match after.and_then(|anchor| inner.tabs.iter().position(|t| t.id == anchor)) {
+            Some(pos) => inner.tabs.insert(pos + 1, tab),
+            None => inner.tabs.push(tab),
+        }
         (id, label)
     };
 
@@ -442,6 +1083,9 @@ async fn core_new_tab(app: &AppHandle, input: Option<String>) -> Result<(), Stri
     let app_title = app.clone();
     let app_load = app.clone();
     let app_nav = app.clone();
+    let app_new = app.clone();
+    let app_perm = app.clone();
+    let app_dl = app.clone();
     let builder = WebviewBuilder::new(label.clone(), webview_url)
         .initialization_script(CONTENT_SCRIPT)
         .on_document_title_changed(move |_webview, title| {
@@ -450,7 +1094,26 @@ async fn core_new_tab(app: &AppHandle, input: Option<String>) -> Result<(), Stri
         .on_page_load(move |_webview, payload| {
             handle_page_load(&app_load, id, payload.event(), payload.url());
         })
-        .on_navigation(move |url| handle_navigation(&app_nav, id, url));
+        .on_navigation(move |url| handle_navigation(&app_nav, id, url))
+        .on_new_window(move |url, _features| {
+            // target="_blank" / window.open : nouvel onglet, jamais de fenêtre
+            // système non maîtrisée. L'onglet d'origine reste ouvert.
+            if matches!(url.scheme(), "http" | "https") {
+                let app = app_new.clone();
+                let target = url.to_string();
+                let after = if link_open_adjacent(&app) {
+                    Some(id)
+                } else {
+                    None
+                };
+                spawn_new_tab(app, target, after);
+            }
+            NewWindowResponse::Deny
+        })
+        .on_permission_request(move |webview, kind| {
+            handle_permission_request(&app_perm, &webview, kind)
+        })
+        .on_download(move |_webview, event| handle_download_event(&app_dl, id, event));
 
     let window = app.get_window("main").ok_or("fenêtre principale absente")?;
     let (w, h) = logical_size(&window)?;
@@ -474,6 +1137,20 @@ async fn core_new_tab(app: &AppHandle, input: Option<String>) -> Result<(), Stri
             Err(format!("création de l'onglet : {err}"))
         }
     }
+}
+
+fn spawn_new_tab(app: AppHandle, target: String, after: Option<u32>) {
+    tauri::async_runtime::spawn(async move {
+        let _ = core_new_tab_at(&app, Some(target), after).await;
+    });
+}
+
+fn link_open_adjacent(app: &AppHandle) -> bool {
+    app.state::<AppState>()
+        .store
+        .lock()
+        .map(|s| s.settings.link_open_position != "end")
+        .unwrap_or(true)
 }
 
 async fn core_close_tab(app: &AppHandle, id: u32) -> Result<(), String> {
@@ -635,7 +1312,20 @@ async fn dispatch(app: &AppHandle, id: u32, cmd: &str) -> Result<(), String> {
             Err(_) => Ok(()),
         },
         other if other.starts_with("open:") => {
-            core_new_tab(app, Some(other[5..].to_string())).await
+            let after = if link_open_adjacent(app) {
+                Some(id)
+            } else {
+                None
+            };
+            core_new_tab_at(app, Some(other[5..].to_string()), after).await
+        }
+        other if other.starts_with("fav:") => {
+            let url = other[4..].to_string();
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                fetch_favicon(&app, id, url).await;
+            });
+            Ok(())
         }
         _ => Ok(()),
     }
@@ -714,12 +1404,17 @@ fn handle_navigation(app: &AppHandle, id: u32, url: &Url) -> bool {
     }
     {
         let st = app.state::<AppState>();
+        let host = url.host_str().unwrap_or("").to_lowercase();
+        let cached = st.store.lock().ok().and_then(|s| s.cached_favicon(&host));
         let Ok(mut inner) = st.inner.lock() else {
             return true;
         };
         if let Some(tab) = inner.tabs.iter_mut().find(|t| t.id == id) {
             tab.url = url.to_string();
             tab.loading = true;
+            if cached.is_some() {
+                tab.favicon = cached;
+            }
         }
     }
     emit_tabs(app);
@@ -1070,6 +1765,234 @@ async fn update_install(app: AppHandle, path: String) -> Result<(), String> {
 }
 
 // ---------------------------------------------------------------------------
+// Onglets : réordonnancement, suggestions live, nouvel onglet, permissions,
+// téléchargements
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+async fn reorder_tab(app: AppHandle, id: u32, index: usize) -> Result<(), String> {
+    let st = app.state::<AppState>();
+    {
+        let mut inner = st.inner.lock().map_err(|_| "état verrouillé")?;
+        let Some(pos) = inner.tabs.iter().position(|t| t.id == id) else {
+            return Err("onglet inconnu".to_string());
+        };
+        let tab = inner.tabs.remove(pos);
+        let idx = index.min(inner.tabs.len());
+        inner.tabs.insert(idx, tab);
+    }
+    emit_tabs(&app);
+    Ok(())
+}
+
+#[tauri::command]
+async fn live_suggest(app: AppHandle, query: String) -> Result<Vec<String>, String> {
+    let q = query.trim().to_string();
+    if q.is_empty() {
+        return Ok(Vec::new());
+    }
+    let (enabled, engine) = {
+        let st = app.state::<AppState>();
+        let store = st.store.lock().map_err(|_| "profil verrouillé")?;
+        (
+            store.settings.live_suggestions,
+            store.settings.search_engine.clone(),
+        )
+    };
+    if !enabled {
+        return Ok(Vec::new());
+    }
+    tauri::async_runtime::spawn_blocking(move || live_suggest_sync(&engine, &q))
+        .await
+        .map_err(|e| format!("suggestions : {e}"))?
+}
+
+fn weather_sync(city: &str) -> Result<serde_json::Value, String> {
+    let agent = ureq::AgentBuilder::new()
+        .timeout(Duration::from_secs(5))
+        .build();
+    let geo_url = format!(
+        "https://geocoding-api.open-meteo.com/v1/search?name={}&count=1&language=en&format=json",
+        percent_encode(city)
+    );
+    let geo_body = agent
+        .get(&geo_url)
+        .call()
+        .map_err(|e| e.to_string())?
+        .into_string()
+        .map_err(|e| e.to_string())?;
+    let geo: serde_json::Value = serde_json::from_str(&geo_body).map_err(|e| e.to_string())?;
+    let place = geo
+        .get("results")
+        .and_then(|r| r.get(0))
+        .ok_or("ville introuvable")?;
+    let lat = place
+        .get("latitude")
+        .and_then(|v| v.as_f64())
+        .ok_or("latitude absente")?;
+    let lon = place
+        .get("longitude")
+        .and_then(|v| v.as_f64())
+        .ok_or("longitude absente")?;
+    let name = place.get("name").and_then(|v| v.as_str()).unwrap_or(city);
+    let forecast_url = format!(
+        "https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,weather_code&timezone=auto"
+    );
+    let forecast_body = agent
+        .get(&forecast_url)
+        .call()
+        .map_err(|e| e.to_string())?
+        .into_string()
+        .map_err(|e| e.to_string())?;
+    let forecast: serde_json::Value =
+        serde_json::from_str(&forecast_body).map_err(|e| e.to_string())?;
+    let current = forecast.get("current").cloned().unwrap_or_default();
+    Ok(serde_json::json!({
+        "city": name,
+        "temperature": current.get("temperature_2m").and_then(|v| v.as_f64()),
+        "code": current.get("weather_code").and_then(|v| v.as_i64()).unwrap_or(0),
+    }))
+}
+
+#[tauri::command]
+async fn weather_fetch(city: String) -> Result<serde_json::Value, String> {
+    let city = city.trim().to_string();
+    if city.is_empty() {
+        return Err("ville vide".to_string());
+    }
+    tauri::async_runtime::spawn_blocking(move || weather_sync(&city))
+        .await
+        .map_err(|e| format!("météo : {e}"))?
+}
+
+#[tauri::command]
+async fn newtab_get(app: AppHandle) -> Result<serde_json::Value, String> {
+    let st = app.state::<AppState>();
+    let store = st.store.lock().map_err(|_| "profil verrouillé")?;
+    Ok(store.newtab.clone())
+}
+
+#[tauri::command]
+async fn newtab_set(app: AppHandle, state: serde_json::Value) -> Result<(), String> {
+    if !state.is_object() {
+        return Err("disposition invalide".to_string());
+    }
+    let raw_len = serde_json::to_string(&state)
+        .map(|s| s.len())
+        .unwrap_or(usize::MAX);
+    if raw_len > 200_000 {
+        return Err("disposition trop volumineuse".to_string());
+    }
+    let st = app.state::<AppState>();
+    let mut store = st.store.lock().map_err(|_| "profil verrouillé")?;
+    store.newtab = state;
+    store.save_newtab();
+    Ok(())
+}
+
+#[tauri::command]
+async fn permissions_list(app: AppHandle) -> Result<Vec<store::PermissionRule>, String> {
+    let st = app.state::<AppState>();
+    let store = st.store.lock().map_err(|_| "profil verrouillé")?;
+    Ok(store.permissions.clone())
+}
+
+#[tauri::command]
+async fn permission_set(
+    app: AppHandle,
+    origin: String,
+    kind: String,
+    decision: String,
+) -> Result<(), String> {
+    let origin = origin.trim().to_lowercase();
+    if !origin.starts_with("http://") && !origin.starts_with("https://") {
+        return Err("origine invalide".to_string());
+    }
+    if !matches!(
+        kind.as_str(),
+        "camera" | "mic" | "notifications" | "geolocation" | "usb" | "clipboard"
+    ) {
+        return Err("permission inconnue".to_string());
+    }
+    if !matches!(decision.as_str(), "allow" | "deny") {
+        return Err("décision invalide".to_string());
+    }
+    let st = app.state::<AppState>();
+    let mut store = st.store.lock().map_err(|_| "profil verrouillé")?;
+    store.set_permission(&origin, &kind, &decision);
+    Ok(())
+}
+
+#[tauri::command]
+async fn permissions_clear(app: AppHandle, origin: Option<String>) -> Result<(), String> {
+    let st = app.state::<AppState>();
+    let mut store = st.store.lock().map_err(|_| "profil verrouillé")?;
+    store.clear_permissions(origin.as_deref());
+    Ok(())
+}
+
+#[tauri::command]
+async fn download_rules_list(app: AppHandle) -> Result<Vec<store::DownloadRule>, String> {
+    let st = app.state::<AppState>();
+    let store = st.store.lock().map_err(|_| "profil verrouillé")?;
+    Ok(store.download_rules.clone())
+}
+
+#[tauri::command]
+async fn download_rule_add(app: AppHandle, pattern: String, action: String) -> Result<(), String> {
+    let st = app.state::<AppState>();
+    let mut store = st.store.lock().map_err(|_| "profil verrouillé")?;
+    if store.add_download_rule(&pattern, &action) {
+        Ok(())
+    } else {
+        Err("règle invalide".to_string())
+    }
+}
+
+#[tauri::command]
+async fn download_rule_remove(app: AppHandle, pattern: String) -> Result<(), String> {
+    let st = app.state::<AppState>();
+    let mut store = st.store.lock().map_err(|_| "profil verrouillé")?;
+    store.remove_download_rule(&pattern);
+    Ok(())
+}
+
+#[tauri::command]
+async fn downloads_list(app: AppHandle) -> Result<Vec<DownloadItem>, String> {
+    let st = app.state::<AppState>();
+    let inner = st.inner.lock().map_err(|_| "état verrouillé")?;
+    Ok(inner.downloads.clone())
+}
+
+#[tauri::command]
+async fn download_accept(app: AppHandle, id: u32) -> Result<(), String> {
+    let pending = {
+        let st = app.state::<AppState>();
+        let mut inner = st.inner.lock().map_err(|_| "état verrouillé")?;
+        inner
+            .pending_downloads
+            .remove(&id)
+            .ok_or("téléchargement inconnu")?
+    };
+    start_download(&app, id, pending);
+    Ok(())
+}
+
+#[tauri::command]
+async fn download_refuse(app: AppHandle, id: u32) -> Result<(), String> {
+    {
+        let st = app.state::<AppState>();
+        let mut inner = st.inner.lock().map_err(|_| "état verrouillé")?;
+        inner.pending_downloads.remove(&id);
+        if let Some(item) = inner.downloads.iter_mut().find(|d| d.id == id) {
+            item.state = "denied".to_string();
+        }
+    }
+    emit_downloads(&app);
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
 
 fn main() {
     tauri::Builder::default()
@@ -1102,6 +2025,20 @@ fn main() {
             update_check,
             update_download,
             update_install,
+            reorder_tab,
+            live_suggest,
+            weather_fetch,
+            newtab_get,
+            newtab_set,
+            permissions_list,
+            permission_set,
+            permissions_clear,
+            download_rules_list,
+            download_rule_add,
+            download_rule_remove,
+            downloads_list,
+            download_accept,
+            download_refuse,
         ])
         .setup(|app| {
             let data_dir = app
@@ -1200,5 +2137,96 @@ mod tests {
         assert_eq!(url, "https://www.bing.com/search?q=a%26b%20c");
         let fallback = search_url("inconnu", "x");
         assert!(fallback.starts_with("https://duckduckgo.com/?q="));
+    }
+
+    #[test]
+    fn origin_ignores_path_and_query() {
+        let url = Url::parse("https://Example.org:8443/a/b?x=1").unwrap();
+        assert_eq!(origin_of(&url), "https://example.org:8443");
+        let plain = Url::parse("http://example.org/watch?v=1").unwrap();
+        assert_eq!(origin_of(&plain), "http://example.org");
+        assert_eq!(origin_of(&Url::parse("about:blank").unwrap()), "about://");
+    }
+
+    #[test]
+    fn sanitize_filename_strips_paths_and_reserved_chars() {
+        assert_eq!(sanitize_filename("../../etc/passwd"), "passwd");
+        assert_eq!(sanitize_filename("C:\\Windows\\evil.exe"), "evil.exe");
+        assert_eq!(sanitize_filename(".."), "download.bin");
+        assert_eq!(sanitize_filename("report:2026?.pdf"), "report_2026_.pdf");
+        assert_eq!(sanitize_filename("a%20b%2Fc.txt"), "c.txt");
+        let long = "x".repeat(300);
+        assert_eq!(sanitize_filename(&long).chars().count(), 120);
+    }
+
+    #[test]
+    fn filename_from_url_handles_query_and_encoding() {
+        assert_eq!(
+            filename_from_url("https://example.org/files/doc%20final.pdf?token=1"),
+            "doc final.pdf"
+        );
+        assert_eq!(filename_from_url("https://example.org/"), "download.bin");
+    }
+
+    #[test]
+    fn unique_destination_avoids_collisions() {
+        let dir = std::env::temp_dir().join(format!(
+            "plazm-dl-{}-{}",
+            std::process::id(),
+            store::now_ms()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("file.zip"), b"x").unwrap();
+        let next = unique_destination(&dir, "file.zip");
+        assert_eq!(next.file_name().unwrap(), "file (1).zip");
+        std::fs::write(&next, b"x").unwrap();
+        let third = unique_destination(&dir, "file.zip");
+        assert_eq!(third.file_name().unwrap(), "file (2).zip");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn base64_and_percent_decoding_roundtrip() {
+        assert_eq!(base64_encode(b"Man"), "TWFu");
+        assert_eq!(base64_encode(b"Ma"), "TWE=");
+        assert_eq!(base64_encode(b"M"), "TQ==");
+        assert_eq!(base64_encode(b""), "");
+        assert_eq!(percent_decode("a%20b%2Bc"), "a b+c");
+        assert_eq!(percent_decode("100%"), "100%");
+    }
+
+    #[test]
+    fn favicon_data_url_accepts_images_only() {
+        let png = data_url_for_icon("image/png; charset=binary", b"\x89PNG");
+        assert!(
+            png.as_deref()
+                .unwrap_or("")
+                .starts_with("data:image/png;base64,")
+        );
+        assert!(data_url_for_icon("text/html", b"<html>").is_none());
+        assert!(data_url_for_icon("image/png", &[]).is_none());
+        assert!(data_url_for_icon("image/png", &vec![0u8; 70_000]).is_none());
+        assert!(valid_favicon_url("javascript:alert(1)").is_none());
+        assert!(valid_favicon_url("data:image/png;base64,AA").is_none());
+        assert!(valid_favicon_url("https://example.org/favicon.ico").is_some());
+    }
+
+    #[test]
+    fn suggestions_parser_handles_duckduckgo_and_google() {
+        let ddg = r#"[{"phrase":"rust lang"},{"phrase":"rust book"},{"phrase":"rust lang"},{"phrase":""}]"#;
+        let out = parse_suggestions("duckduckgo", ddg);
+        assert_eq!(out, vec!["rust lang".to_string(), "rust book".to_string()]);
+
+        let google = r#"["rust",["rust lang","rust compiler","rust"]]"#;
+        let out = parse_suggestions("google", google);
+        assert_eq!(
+            out,
+            vec![
+                "rust lang".to_string(),
+                "rust compiler".to_string(),
+                "rust".to_string()
+            ]
+        );
+        assert!(parse_suggestions("duckduckgo", "not json").is_empty());
     }
 }
