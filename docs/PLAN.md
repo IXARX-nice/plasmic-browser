@@ -1,6 +1,6 @@
 # Plan produit et technique — Plasma Web
 
-Version du plan : **0.4** (2026-12-17) — *Phase 0 terminée (GO conditionnel), Phase 1 en cours (v0.1.1 livrée), +4 items UI/UX ajoutés*.
+Version du plan : **0.5** (2026-12-19) — *Phase 0 terminée (GO conditionnel), Phase 1 en cours (v0.1.1 livrée) : ajout favicons/onglets, liens adjacents, acceptation des téléchargements, nouvel onglet personnalisable + widgets + suggestions live, permissions caméra/micro/USB, refonte visuelle Safari*.
 Prochaine revue obligatoire : fin de Phase 1 ou toute mesure qui contredit §7.
 
 ---
@@ -58,6 +58,17 @@ Prochaine revue obligatoire : fin de Phase 1 ou toute mesure qui contredit §7.
 │  **Plein écran 100 %** : webview chrome `display: none`,       │
 │  webview contenu `set_bounds(0,0,largeur,hauteur)` fenêtre ;    │
 │  raccourcis globaux via ADR-014 (titre médié `\u200bPLAZM:`)    │
+│  Onglets : favicon réel (WebView2 FaviconChanged / WebKitGTK   │
+│  favicon), réordonnancement glisser-déposer, mode icône seule / │
+│  icône + titre / titre seul (réglage)                          │
+│  Liens target=_blank / window.open → nouvel onglet adjacent     │
+│  (style Safari) en gardant l'onglet d'origine                  │
+│  Permissions : caméra, micro, notifications, géoloc, USB       │
+│  (WebUSB) → prompt natif par origine + indicateur actif dans    │
+│  la barre d'outils                                              │
+│  Nouvel onglet : page intégrée (widgets grille libre drag &     │
+│  drop) ou URL personnalisée ; suggestions de recherche en      │
+│  direct (moteur actif, non journalisées, opt-out)              │
 └──────────────────────────────────────────────────────────────┘
 
 Rust (cœur)                          JS (chrome UI)
@@ -106,6 +117,27 @@ pub trait Engine: Send + Sync {
 Chaque implémentation reste mince : la logique (politique, historique, UI) vit
 au-dessus et est testable sans moteur.
 
+### 2.3 Extensions du trait `Engine` (v0.5)
+
+```rust
+// Extensions prévues pour les fonctionnalités v0.5
+fn set_new_window_handler(&self, tab: TabId) -> Result<()>; // target=_blank → onglet adjacent
+fn favicon(&self, tab: TabId) -> Result<Option<Vec<u8>>>;  // FaviconChanged / favicon-uri
+fn on_permission_request(&self, origin: &str, kind: PermissionKind) -> Decision;
+fn set_permission_handler(&self, ...) -> Result<()>;        // caméra, micro, géoloc, USB…
+fn set_download_handler(&self, ...) -> Result<()>;          // AlwaysAsk / AutoAccept
+```
+
+- **Nouvelle fenêtre** : intercepter `NewWindowRequested` (WebView2) / `create`
+  (WebKitGTK) et créer un onglet dans le modèle (adjacent à l'onglet courant par
+  défaut), sans détruire l'onglet d'origine.
+- **Favicons** : récupérés côté moteur (données binaires), servis au chrome via IPC ;
+  jamais chargés comme ressource distante dans la webview chrome.
+- **Permissions** : le moteur remonte la demande, Rust applique la politique
+  (demande explicite, mémorisation par origine) et renvoie la décision.
+- **Téléchargements** : le moteur signale chaque téléchargement avant toute écriture ;
+  Rust décide `AlwaysAsk` / `AutoAccept` selon les réglages et règles.
+
 ---
 
 ## 3. Modèle de données (SQLite, WAL, FTS5)
@@ -121,13 +153,20 @@ history_fts(url, title)                              -- FTS5, tokenizer unicode6
 bookmarks(id, profile_id, parent_id, url, title, position, created_at)
 bookmarks_fts(url, title)
 downloads(id, url, path, mime, bytes_total, bytes_done, state, started_at,
-      referrer, user_agent, etag, last_modified, auto_accepted, domain, ext)
-settings(key, value_json)  -- ex: default_browser_checked_at, background_app_enabled, download_auto_accept, theme_custom_*
+      referrer, user_agent, etag, last_modified, auto_accepted, domain, ext,
+      decision, decision_rule)  -- decision: pending|accepted|denied
+settings(key, value_json)  -- ex: default_browser_checked_at, background_app_enabled,
+      -- download_auto_accept, theme_custom_*, tab_display_mode, link_open_position,
+      -- download_default_action, live_suggestions, new_tab_mode, new_tab_url, safari_visual_refresh
 adblock_stats(day, profile_id, blocked, domains_json)
-permissions(origin, profile_id, kind, decision)
+permissions(origin, profile_id, kind, decision, updated_at)  -- kind: camera|mic|notifications|geolocation|usb|...
 webapps(id, profile_id, origin, name, icon_path, window_bounds)
 themes(id, profile_id, name, css_variables_json, is_custom, created_at, updated_at)
 theme_presets(id, name, css_variables_json, builtin)  -- 15 thèmes par défaut
+favicons(domain, url, bytes BLOB, fetched_at)         -- cache local des favicons
+download_rules(id, profile_id, pattern, kind, action, created_at) -- ex. domaine *.github.com → accept
+newtab_layout(id, profile_id, widget_id, kind, x, y, w, h, enabled, config_json, updated_at)
+newtab_settings(profile_id, mode, custom_url)         -- mode: builtin|url
 ```
 
 - Une base par profil dans `app_data_dir` ; mode privé = base en mémoire + profil
@@ -199,12 +238,70 @@ Livré (v0.1.0) :
 - [x] Chrome HTML/CSS/JS natif sans Node (ADR-012), persistance JSON atomique.
 
 Reste à faire pour clore la Phase 1 :
-- [ ] Réordonner les onglets par glisser, arrêt du chargement (stop).
-- [ ] **Téléchargements complets** : panneau/historique (progression, pause/reprise, annulation, ouvrir dossier/fichier), collisions de noms, **option « Accepter automatiquement »** (par domaine/extension/globale avec liste blanche/noire), notification fin de téléchargement.
+- [ ] **Onglets : favicons réels + réordonnancement** : afficher le vrai favicon du
+  site (WebView2 `FaviconChanged` / WebKitGTK `favicon-uri`), fallback globe/lettre ;
+  cache local des favicons (`favicons`) ; mode d'affichage dans les réglages :
+  **icône seule / icône + titre / titre seul** ; glisser-déposer pour réordonner ;
+  arrêt du chargement (stop) ; refus des favicons distants dans le chrome
+  (chargement via Rust, données non fiables échappées).
+- [ ] **Liens `target="_blank"` / `window.open` → onglet adjacent (style Safari)** :
+  intercepter `NewWindowRequested` (WebView2) / `create` (WebKitGTK) ; ouvrir le
+  nouvel onglet **juste à droite de l'onglet courant** en conservant l'onglet
+  d'origine ; `window.open` avec dimensions (popup) → popup native ou onglet selon
+  réglage ; option `link_open_position` : adjacent (défaut Safari) / fin de liste
+  (défaut Chrome) / fenêtre.
+- [ ] **Téléchargements complets** : panneau/historique (progression, pause/reprise,
+  annulation, ouvrir dossier/fichier), collisions de noms, notification fin de
+  téléchargement, **acceptation par défaut : boîte « Accepter / Refuser »** (nom,
+  domaine source, type MIME, taille estimée) — voir le bloc « Acceptation des
+  téléchargements » ci-dessous — et **option « Accepter automatiquement »** (par
+  domaine/extension/globale avec liste blanche/noire).
+- [ ] **Acceptation des téléchargements (anti-téléchargements forcés)** : par défaut,
+  tout téléchargement déclenché par un site ouvre une boîte **« Accepter / Refuser »**
+  (nom de fichier, domaine source, type MIME, taille estimée) ; mémoriser le choix
+  par domaine (« Toujours accepter pour ce site ») ; **option réglages
+  « Télécharger sans demander »** avec liste blanche/noire par domaine ou extension ;
+  un site ne peut pas déclencher plusieurs téléchargements d'affilée sans
+  confirmation (anti-piège) ; chaque téléchargement refusé n'écrit rien sur le disque ;
+  noms de fichiers assainis (chemin, caractères interdits, collisions) ; intégré au
+  panneau de téléchargements.
 - [ ] **Suggestions omnibox gérables** : suppression/édition inline (clic droit dans l'omnibox), page « Gérer les suggestions » dans les réglages (historique, favoris, recherche), persistance + sync temps réel.
 - [ ] **Plein écran 100 % (vrai kiosque)** : F11 cache **tout** le chrome (onglets, barre d'adresse, panneaux), seule la webview de contenu reste visible ; `Esc` ou geste souris (bord haut) restaure ; raccourcis globaux (Ctrl+T/W/L/Tab) restent actifs via ADR-014 ; état mémorisé par fenêtre.
 - [ ] **Navigateur par défaut** : bouton « Définir par défaut » dans les réglages (enregistre `http`/`https`/`ftp` dans le registre Windows / `xdg-settings` Linux), détection de l'état actuel, ré-application au démarrage si perdu, toast de confirmation.
 - [ ] **Notifications + app en arrière-plan (system tray)** : icône zone de notification, menu contextuel (ouvrir, nouvelle fenêtre, mode privé, quitter), persistance du process quand toutes les fenêtres sont fermées (`tauri::RunEvent::ExitRequested` → `prevent()`), notifications natives Windows (`ToastNotificationManager`) / Linux (`libnotify` / Freedesktop) pour fin de téléchargement, mise à jour dispo, alerte site (permission demandée) ; réglage « Laisser tourner en arrière-plan » (désactivable).
+- [ ] **Page « Nouvel onglet » personnalisable + widgets (grille libre)** : réglage
+  `new_tab_mode` = page intégrée (widgets) **ou** URL personnalisée (`new_tab_url`) ;
+  widgets : recherche, raccourcis, horloge, notes, météo (opt-in réseau), citations,
+  compteurs ; **grille libre drag & drop** (déplacer/redimensionner, aimantation à la
+  grille), activer/désactiver chaque widget, disposition persistée par profil
+  (`newtab_layout`) ; rendu local sans dépendance runtime ; i18n 11 langues ;
+  `prefers-reduced-motion` respecté.
+- [ ] **Suggestions de recherche en direct sur le nouvel onglet** : pendant la frappe
+  dans la recherche du nouvel onglet, suggérer des requêtes issues du moteur de
+  recherche par défaut (ex. « you » → « youtube », « youtube music »…) ; appels via
+  commande Rust async (pas d'appel direct depuis le chrome, CSP inchangée),
+  debounce ~150 ms, HTTPS, limite ~8 suggestions, timeout court, annulation des
+  requêtes obsolètes ; fusion prioritaire avec favoris/historique locaux ; réglage
+  `live_suggestions` (on/off, défaut on) ; **aucune requête journalisée** et
+  désactivable ; opt-out documenté dans la politique de confidentialité.
+- [ ] **Support caméra / micro / USB pour les sites (WebRTC, WebUSB)** : gestion des
+  permissions par origine : demande explicite à l'utilisateur (nom du site, périphérique),
+  « Autoriser une fois / toujours / Bloquer », mémorisation (`permissions`), page
+  réglages « Permissions des sites » (révoquer, effacer) ; Windows WebView2 :
+  `PermissionRequested` (caméra, micro, notifications, géoloc, presse-papiers) +
+  WebUSB (API WebView2, feature-detect) ; Linux WebKitGTK : `permission-request` +
+  `getUserMedia` (WebUSB non supporté → message clair) ; **indicateur permanent dans
+  la barre d'outils** quand caméra/micro/USB est actif ; jamais d'autorisation
+  silencieuse ; Flatpak : portails (`org.freedesktop.portal.Device`) documentés.
+- [ ] **Refonte visuelle type Safari (Apple)** : barre d'outils unifiée et translucide
+  (Mica/Acrylique Windows 11 via `DWMWA_SYSTEMBACKDROP_TYPE`, fallback opaque
+  Windows 10 ; backdrop flouté côté web), barre d'adresse en **pilule centrée**,
+  onglets compacts en forme d'onglet Safari, typographie système (Segoe UI Variable /
+  Inter / `-apple-system`), coins arrondis, ombres douces, animations fluides
+  (ouverture/fermeture d'onglet, panneaux, suggestions), barre latérale optionnelle,
+  thème clair/sombre/système ; nouveaux tokens CSS (`--radius-*`, `--shadow-*`,
+  `--surface-*`, `--blur-*`) ; respect de `prefers-reduced-motion` ; aucun impact sur
+  les budgets §7 (mesurer démarrage + bascule d'onglet).
 - [ ] Reprise de session (restaurer les onglets au démarrage) et mode privé.
 - [ ] Persistance SQLite + migrations (remplace les fichiers JSON).
 - [ ] Menu natif (le menu actuel est un panneau du chrome).
@@ -218,10 +315,10 @@ ses onglets, aucune perte de données.
 - Rapport de confidentialité (page locale, graphiques simples).
 - Mode lecture, zoom persistant par site, find-in-page avec surlignage.
 - Onglets épinglés, groupes d'onglets, profils (couleur, conteneurs de cookies).
-- Page de démarrage personnalisable, recherche dans les onglets (Ctrl+Shift+A).
+- Page de démarrage / nouvel onglet personnalisable (URL ou widgets, cf. Phase 1), recherche dans les onglets (Ctrl+Shift+A).
 - Menu contextuel complet (lien, image, sélection, page).
 - Téléchargements robustes (pause/reprise, ouverture du dossier, conflits de nom).
-- Gestion des permissions (caméra, micro, notifications, géoloc) par origine.
+- Gestion des permissions par origine (caméra, micro, notifications, géoloc, **USB/WebUSB**, presse-papiers) : page de révocation, effacement par site.
 
 ### Phase 3 — Performance et mémoire *(5–7 j)*
 
@@ -276,6 +373,13 @@ ses onglets, aucune perte de données.
 | **Plein écran 100 % (kiosque, chrome masqué, raccourcis actifs)** | ✅ | | | | ADR-014 pour raccourcis |
 | **Navigateur par défaut (bouton réglages, registre/xdg, toast)** | ✅ | | | | détection + ré-application auto |
 | **Notifications + arrière-plan (system tray, process persistant)** | ✅ | | | | fin DL, MAJ, permissions ; réglage on/off |
+| **Favicons réels + réordonnancement onglets (mode icône seule réglable)** | ✅ | | | | cache local, fallback globe |
+| **Liens target=_blank → onglet adjacent style Safari (réglage)** | ✅ | | | | garde l'onglet d'origine |
+| **Acceptation des téléchargements par défaut + auto-accept réglable** | ✅ | | | | anti-téléchargements forcés |
+| **Nouvel onglet personnalisable (URL ou widgets grille libre drag & drop)** | ✅ | | | | `newtab_layout` |
+| **Suggestions de recherche en direct (moteur par défaut, opt-out)** | ✅ | | | | commande Rust async, non journalisé |
+| **Permissions caméra / micro / USB (WebUSB) par origine + indicateur actif** | ✅ | | | | Windows d'abord, Linux documenté |
+| **Refonte visuelle Safari-like (translucidité, pilule, onglets compacts)** | ✅ | | | | Mica/Acrylique, fallback opaque |
 | Session / mode privé | ✅ | | | | |
 | Bloqueur + cosmétique | | ✅ | | | 2 backends |
 | Rapport de confidentialité | | ✅ | | | local |
@@ -358,6 +462,10 @@ machine. Les cibles ci-dessus supposent le matériel de référence : elles rest
 | R10 | Dérive du périmètre | Haute | Haut | ce document + AGENTS.md | revue mensuelle |
 | R11 | System tray / arrière-plan instable (Wayland, GNOME, KDE) | Moyenne | Moyen | abstraction `platform::tray`, tests X11/Wayland, fallback sans tray | désactiver par défaut sur Linux, documenter |
 | R12 | « Navigateur par défaut » non persistant ( màj Windows, politiques IT ) | Moyenne | Faible | ré-application au démarrage, toast si échec, lien « Paramètres Windows » | ne pas promettre, bouton manuel seulement |
+| R13 | WebUSB/WebHID indisponible selon version WebView2/WebKitGTK | Moyenne | Moyen | feature-detect + message clair, Windows d'abord | documenter la limite, pas de promesse Linux |
+| R14 | Endpoint de suggestions indisponible / changeant / vie privée | Moyenne | Moyen | commande Rust isolée par moteur, timeout, fallback local, opt-out, aucune journalisation | suggestions locales seules |
+| R15 | Translucidité Safari-like coûteuse (perf/DPI) ou non supportée | Faible | Faible | Mica Win11 + fallback opaque, test budget §7, `prefers-reduced-motion` | thème plat sans flou |
+| R16 | Contournement de l'acceptation des téléchargements (site malveillant) | Faible | Haut | prompt par défaut, anti-rafale, noms assainis, refus = aucune écriture, liste blanche explicite | bloquer tout téléchargement auto hors geste utilisateur |
 
 ---
 
@@ -373,6 +481,12 @@ machine. Les cibles ci-dessus supposent le matériel de référence : elles rest
 - Listes de filtres et mises à jour : HTTPS, signatures/hashs vérifiés, opt-out.
 - Aucune télémétrie. Les crash reports restent locaux.
 - Effacement des données par origine (cookies, stockage, cache) exposé dans l'UI.
+- Suggestions en direct : requêtes déclenchées par la frappe uniquement, non
+  journalisées, opt-out dans les réglages.
+- Widgets réseau (météo) : opt-in explicite, aucun appel au chargement sans action.
+- USB/caméra/micro : jamais d'autorisation silencieuse, indicateur actif visible,
+  révocation par site, portée par origine.
+- Téléchargements : acceptation par défaut, aucun fichier écrit avant acceptation.
 
 ---
 
@@ -380,11 +494,11 @@ machine. Les cibles ci-dessus supposent le matériel de référence : elles rest
 
 | Niveau | Périmètre | Outils |
 |---|---|---|
-| Unitaires Rust | store, politique de suspension, parseur d'URL, adblock, **téléchargements (états, auto-accept), suggestions (CRUD), thèmes (validation JSON), navigateur par défaut (registre/xdg), system tray (menu, persistance)** | `cargo test` |
-| Intégration Rust | migrations, reprise de session, IPC, **suspension onglet en téléchargement, process persistant (ExitRequested → prevent), notifications natives** | `cargo test`, base temporaire |
-| UI | composants chrome, clavier, focus, **panneau téléchargements, éditeur thème, omnibox suggestions inline, réglages (navigateur par défaut, arrière-plan, notifications)** | Vitest + Testing Library |
-| E2E | scénarios réels (naviguer, onglets, télécharger, **plein écran 100 % + raccourcis, thème custom appliqué, navigateur par défaut, system tray + notifications**) | Playwright + WebDriver moteur (si dispo) |
-| Manuels | matrice OS × Wayland/X11 × DPI × thème, **tray GNOME/KDE, registre default browser** | checklist `docs/QA.md` (Phase 4) |
+| Unitaires Rust | store, politique de suspension, parseur d'URL, adblock, **téléchargements (états, auto-accept, règles d'acceptation), suggestions (CRUD), thèmes (validation JSON), navigateur par défaut (registre/xdg), system tray (menu, persistance), mode d'affichage des onglets, fallback favicon, position d'ouverture d'un nouvel onglet, validation `newtab_layout`, parsing des suggestions (réponses moteur, timeout, erreurs), stockage permissions** | `cargo test` |
+| Intégration Rust | migrations, reprise de session, IPC, **suspension onglet en téléchargement, process persistant (ExitRequested → prevent), notifications natives, `target=_blank` → onglet adjacent sans fermer l'onglet d'origine, téléchargement pending puis accept/refus (aucun fichier si refus), prompt caméra/micro/USB, commande suggestions avec serveur factice** | `cargo test`, base temporaire |
+| UI | composants chrome, clavier, focus, **panneau téléchargements, éditeur thème, omnibox suggestions inline, réglages (navigateur par défaut, arrière-plan, notifications, mode onglets, téléchargement auto, page nouvel onglet, live suggestions, permissions par site), dialogue d'acceptation de téléchargement, widget grille drag & drop, liste de suggestions en direct, panneau permissions, tokens de la refonte Safari** | Vitest + Testing Library |
+| E2E | scénarios réels (naviguer, onglets, télécharger, **plein écran 100 % + raccourcis, thème custom appliqué, navigateur par défaut, system tray + notifications, clic sur lien `target="_blank"` ouvre un onglet adjacent et garde l'onglet courant, téléchargement refusé puis accepté, frappe « you » → suggestions « youtube », autorisation micro, widget déplacé puis rechargé**) | Playwright + WebDriver moteur (si dispo) |
+| Manuels | matrice OS × Wayland/X11 × DPI × thème, **tray GNOME/KDE, registre default browser, WebView2 caméra/micro/USB (périphérique réel), WebKitGTK (limites WebUSB), Flatpak portails Device, Windows 10/11 translucidité, 100/125/150 % DPI** | checklist `docs/QA.md` (Phase 4) |
 | Perf | budgets §7 | script `bench/` + CI nightly |
 
 Matrice minimale : Windows 10 22H2, Windows 11 ; Ubuntu 24.04 (X11 + Wayland),
@@ -408,6 +522,8 @@ Fedora 42+ ; échelles 100/125/150/200 %, thème clair/sombre, FR/EN.
 // NSIS custom : écriture registre HKCU\Software\Clients\StartMenuInternet\PlazmBrowser
 // + association http/https/ftp ; bouton « Définir par défaut » appelle
 // `tauri::plugin::shell::open("ms-settings:defaultapps")` ou clé registre directe
+// Translucidité : DWMWA_SYSTEMBACKDROP_TYPE (Mica) sur Win11, fallback opaque Win10
+// Permissions caméra/micro : documentation « Confidentialité et sécurité » Windows
 ```
 
 ### Linux (Flatpak)
@@ -429,8 +545,10 @@ finish-args:
   - --talk-name=org.freedesktop.Notifications
   - --talk-name=org.freedesktop.portal.Secret
   - --talk-name=org.freedesktop.portal.Background
+  - --talk-name=org.freedesktop.portal.Device  -- caméra/micro/USB via portail
   - --talk-name=org.kde.StatusNotifierWatcher  -- system tray (KDE)
   - --talk-name=org.ayatana.StatusNotifierWatcher  -- system tray (GNOME/Unity)
+  # WebUSB non couvert sous Flatpak/WebKitGTK → documenter la limite
 modules:
   - name: plasma-web
     buildsystem: simple
@@ -464,16 +582,32 @@ modules:
 2. ~~Spike multi-webviews~~ — **fait le 2026-12-12** : GO conditionnel, voir
    `docs/SPIKE-RESULTS.md`. Restent ouverts : Wayland/Flatpak, hook clavier global,
    fermeture de l'overlay au clic extérieur.
-3. Installer les prérequis manquants : **Node 22 LTS et Git** (Phase 1).
-4. Démarrer la Phase 1 : squelette `src-tauri` + `crates/plasmaweb-core` + `ui/`,
-   avec en priorité le hook clavier (`Ctrl+L` depuis le contenu) et le test de
-   non-régression « invoke depuis une page distante → refusé ».
+3. ~~Installer les prérequis manquants : Node 22 LTS et Git~~ — **sans objet** :
+   le chrome est en HTML/CSS/JS natif sans étape de build (ADR-012) ; seul Git et
+   Rust sont requis.
+4. ~~Démarrer la Phase 1~~ — **en cours** (v0.1.1 livrée) ; reste à clore la liste
+   « Reste à faire pour clore la Phase 1 » ci-dessus (plan **v0.5**, revue du
+   2026-12-19).
 
 ### Décisions acquises (2026-12-12)
 
 - Nom : **Plasma Web** ; logo : boule plasma (production en Phase 4, avant diffusion).
 - Plateforme : **Windows d'abord**, Linux/Flatpak ensuite.
 - Démarche : Phase 0 (spike) avant toute fonctionnalité produit.
+
+### Décisions acquises (2026-12-19, plan v0.5)
+
+- **Favicons réels** dans les onglets : mode d'affichage **réglable dans les
+  réglages** (icône seule / icône + titre / titre seul).
+- **Clic sur un lien** (`target="_blank"` / `window.open`) : ouvre un **nouvel onglet
+  adjacent** en **conservant l'onglet courant** (comportement type Chrome/Safari).
+- **Widgets du nouvel onglet** : **grille libre avec glisser-déposer**.
+- **Téléchargements** : acceptation explicite par défaut (« Accepter / Refuser »),
+  option « Télécharger sans demander » dans les réglages.
+- **Permissions caméra / micro / USB** : demande explicite par origine, jamais
+  d'autorisation silencieuse.
+- **Refonte visuelle** : inspiration Safari (barre unifiée translucide, pilule
+  centrée, onglets compacts), avec repli opaque.
 
 ### Questions ouvertes pour le commanditaire
 - Le bloqueur de publicité doit-il être actif par défaut (comme Helium) ou opt-in ?
