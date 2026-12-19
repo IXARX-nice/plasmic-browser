@@ -5,7 +5,7 @@ Navigateur web de tous les jours pour **Windows** (`setup.exe`) et, à terme,
 télémétrie, avec les fonctionnalités qu'on utilise réellement. Logo : une **boule
 plasma**.
 
-> **Statut : Phase 1 — premier produit fonctionnel (v0.2.0, 2026-12-19).**
+> **Statut : Phase 1 - premier produit fonctionnel (v0.2.1, 2026-12-19).**
 > Le spike Phase 0 a validé l'architecture multi-webviews sur Windows (GO
 > conditionnel, voir `docs/SPIKE-RESULTS.md`). Le produit vit dans `src-tauri/` et
 > se compile avec Rust seul, sans Node.js. Dépôt :
@@ -13,7 +13,7 @@ plasma**.
 > renommer en `plazm-browser` depuis les réglages GitHub redirigera
 > automatiquement).
 
-## Fonctionnalités (v0.2.0)
+## Fonctionnalités (v0.2.1)
 
 - **Onglets** : une webview native par onglet, création/fermeture/activation,
   réouverture du dernier onglet fermé (Ctrl+Shift+T), cycle Ctrl+Tab, Ctrl+1..9.
@@ -50,9 +50,13 @@ plasma**.
   (Ctrl+J).
 - **Page « Nouvel onglet » personnalisable** : widgets en grille libre (recherche,
   horloge, raccourcis, notes, météo opt-in, citation) déplaçables et
-  redimensionnables, disposition persistée, ou URL personnalisée.
-- **Suggestions de recherche en direct** dans le nouvel onglet et la barre
-  d'adresse (désactivables, jamais journalisées).
+  redimensionnables, disposition persistée, ou URL personnalisée. Raccourcis
+  modifiables (ajout, édition, suppression ; Google avec son logo par défaut) et
+  option « Ajouter ce site aux raccourcis » dans le menu ⋯ (overlay sur la page).
+- **Suggestions de recherche en direct** dans le nouvel onglet (toujours au premier
+  plan) et la barre d'adresse (désactivables, jamais journalisées).
+- **Plein écran réel** (F11) : le chrome est masqué et le contenu occupe tout
+  l'écran ; Échap ou F11 pour en sortir.
 - **Permissions par site** (caméra, micro, notifications, géolocalisation,
   presse-papiers, USB) : demande explicite, mémorisation, page de gestion dans les
   réglages, indicateur dans la barre d'outils.
@@ -141,7 +145,7 @@ embarquée dans le binaire (`UPDATE_PUBLIC_KEY_HEX` dans
      "pubDate": "2027-01-15",
      "notes": "Nouveautés…",
      "windows": {
-       "url": "https://github.com/IXARX-nice/plasmic-browser/releases/download/v0.2.0/PlazmBrowser-0.2.0-setup.exe",
+       "url": "https://github.com/IXARX-nice/plasmic-browser/releases/download/v0.2.1/PlazmBrowser-0.2.1-setup.exe",
        "sha256": "<64 caractères hexadécimaux>",
        "size": 12345678
      },

@@ -256,6 +256,16 @@ Livré en v0.2.0 (plan v0.5, 2026-12-19) :
 - [x] Refonte visuelle Safari en CSS (barre translucide floutée, pilule centrée,
   onglets compacts, `prefers-reduced-motion`), réglable via `safari_visual_refresh`.
 
+Compléments livrés en v0.2.1 (2026-12-19) :
+- [x] Suggestions du nouvel onglet au premier plan (widget recherche au-dessus des
+  autres widgets).
+- [x] Plein écran réel : chrome masqué, contenu étendu à toute la fenêtre (F11 /
+  Échap depuis le chrome ou le contenu, restauration sur Ctrl+L).
+- [x] Raccourcis du nouvel onglet : Google seul par défaut (logo SVG local),
+  ajout / modification / suppression depuis le widget, ajout du site courant via
+  le menu ⋯ (overlay sur la page, `shortcut_add`, `favicon_get`, événement
+  `newtab:updated`).
+
 Reste à faire pour clore la Phase 1 :
 - [ ] **Onglets : favicons réels + réordonnancement** (reste : bouton stop, popup
   native `window.open` avec dimensions) : afficher le vrai favicon du

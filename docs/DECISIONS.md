@@ -408,3 +408,10 @@ avec une CSP stricte (`img-src 'self' data:`, ADR-012).
   dans les réglages ; le comportement natif WebView2 reste à valider en Phase 2.
 - Mica/Acrylique natif (`DWMWA_SYSTEMBACKDROP_TYPE`) n'est pas encore activé ;
   la refonte est purement CSS pour l'instant (`safari_visual_refresh`).
+- **v0.2.1** : le plein écran est piloté par l'état Rust `Inner.fullscreen`
+  (chrome masqué, contenu en `content_bounds_full`, `F11`/`Échap` relayés par le
+  canal titre, `Ctrl+L` restaure le chrome). Les raccourcis du nouvel onglet
+  vivent dans `newtab.json` (`shortcuts`, défaut Google unique avec logo SVG
+  local) ; le menu ⋯ propose « Ajouter ce site aux raccourcis » via un overlay
+  (`shortcut_add` + `favicon_get`, événement `newtab:updated`) sans nouvelle
+  surface IPC pour les webviews de contenu.

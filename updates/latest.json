@@ -1,11 +1,11 @@
 {
-  "version": "0.2.0",
-  "notes": "Plazm Browser 0.2.0 : favicons réels et réordonnancement des onglets (avec modes icône + titre / icône seule / titre seule), liens target=\"_blank\" ouverts dans un onglet adjacent à la façon de Safari, téléchargements avec acceptation explicite (Accepter / Refuser), règles par site ou extension et noms de fichiers assainis, page Nouvel onglet personnalisable (widgets en grille libre déplaçables et redimensionnables, ou URL personnalisée), suggestions de recherche en direct, permissions par site (caméra, micro, USB, notifications, etc.) et refonte visuelle Safari.",
+  "version": "0.2.1",
+  "notes": "Plazm Browser 0.2.1 : suggestions de recherche du nouvel onglet au premier plan, plein écran réel (chrome masqué, contenu plein écran, F11/Échap), raccourcis du nouvel onglet avec Google seul par défaut et ajout/modification/suppression, et option « Ajouter ce site aux raccourcis » dans le menu ⋯ via un overlay sur la page.",
   "pubDate": "2026-12-19",
   "windows": {
-    "url": "https://github.com/IXARX-nice/plasmic-browser/releases/download/v0.2.0/PlazmBrowser-0.2.0-setup.exe",
-    "sha256": "d930f9592eee97ddbab9759e782fe5754b02419a9ac9dc0af59de57263855a47",
-    "size": 2416135
+    "url": "https://github.com/IXARX-nice/plasmic-browser/releases/download/v0.2.1/PlazmBrowser-0.2.1-setup.exe",
+    "sha256": "6ee1f1301141c2dbf8246e51d78fc20c6c2e2e37f9443e1eadcde9dc5d85099b",
+    "size": 2437110
   },
-  "signature": "40c0ed6d15ef63f357ad13a5dd16f68cc02cd63e77ba86d519179e1736f12b354392f7262d2a1abdfcab18447709a271aecdbf0fea9b6bf284f2dfd8ff345a0d"
+  "signature": "f605e1578f4948cda48d7c6531445b53083b4c6b36dbc3647d19b4e2a60fe0d70b836bf7bbfdf7a25b7d291f75a4aedf2fa5893a0f37cfac19e36c779c5c160f"
 }

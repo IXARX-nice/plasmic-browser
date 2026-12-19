@@ -56,24 +56,40 @@ body{
 .widget-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .resize{position:absolute;right:4px;bottom:4px;width:16px;height:16px;cursor:nwse-resize;opacity:.55;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);border-radius:0 0 7px 0}
 .widget-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
-.widget.search-widget{background:transparent;border:0;box-shadow:none;backdrop-filter:none;padding:0;overflow:visible}
+.widget.search-widget{background:transparent;border:0;box-shadow:none;backdrop-filter:none;padding:0;overflow:visible;z-index:60}
 form.search{display:flex;align-items:center;gap:8px;height:48px;padding:0 8px 0 18px;background:var(--panel);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow)}
 form.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px rgba(91,140,255,.18),var(--shadow)}
 form.search svg{color:var(--dim);flex:none}
 .search input{flex:1;border:0;outline:none;background:transparent;color:var(--fg);font:inherit;font-size:15px;user-select:text;min-width:0}
 .search input::placeholder{color:var(--dim)}
 .search button[type=submit]{height:34px;padding:0 16px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-fg);font:inherit;font-weight:600;cursor:pointer}
-.sug-box{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:5px;z-index:40;display:none;max-height:280px;overflow:auto}
+.sug-box{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:5px;z-index:70;display:none;max-height:280px;overflow:auto}
 .sug-box.open{display:block}
 .sug-item{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--fg);padding:9px 11px;border-radius:9px;text-align:left;font:inherit;font-size:13.5px;cursor:pointer}
 .sug-item:hover,.sug-item.sel{background:var(--hover)}
 .sug-item .arrow{color:var(--dim);flex:none}
 .clock-time{font-size:40px;font-weight:650;letter-spacing:-.03em;line-height:1}
 .clock-date{color:var(--dim);font-size:13px}
-.shortcuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;overflow:auto}
-a.tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:12px;text-decoration:none;color:var(--fg);font-size:11.5px;border:1px solid transparent;transition:background .15s,border-color .15s,transform .15s}
-a.tile:hover{background:var(--hover);border-color:var(--line);transform:translateY(-1px)}
-.dot{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.shortcuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;overflow:auto;align-content:start}
+.tile-cell{position:relative;min-width:0}
+a.tile,button.tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:12px;text-decoration:none;color:var(--fg);font-size:11.5px;border:1px solid transparent;background:transparent;font:inherit;cursor:pointer;width:100%;transition:background .15s,border-color .15s,transform .15s}
+a.tile:hover,button.tile:hover{background:var(--hover);border-color:var(--line);transform:translateY(-1px)}
+.tile-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile-actions{position:absolute;top:1px;right:1px;display:flex;gap:2px;opacity:0;transition:opacity .12s}
+.tile-cell:hover .tile-actions,.tile-cell:focus-within .tile-actions{opacity:1}
+.tile-act{width:20px;height:20px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:11px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.14)}
+.tile-act:hover{background:var(--hover)}
+.tile-act.del:hover{color:#e5484d;border-color:#e5484d}
+.dot{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.18);flex:none;overflow:hidden}
+.dot img{width:20px;height:20px;object-fit:contain;display:block}
+.dot.google{background:#fff;border:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.10)}
+.dot.google svg{width:22px;height:22px;display:block}
+.dot.add{background:transparent;color:var(--dim);border:1.5px dashed var(--line);box-shadow:none;font-size:20px;font-weight:400}
+.modal{position:fixed;inset:0;background:rgba(10,14,22,.34);backdrop-filter:blur(5px);z-index:95;display:none;align-items:center;justify-content:center;padding:18px}
+.modal.open{display:flex}
+.sc-field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;font-size:12px;color:var(--dim)}
+.sc-field input{height:36px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg);padding:0 10px;outline:none;font:inherit;font-size:13px;user-select:text}
+.sc-field input:focus{border-color:var(--accent)}
 .note{flex:1;width:100%;border:0;outline:none;resize:none;background:transparent;color:var(--fg);font:inherit;font-size:13.5px;line-height:1.5;user-select:text;min-height:0}
 .quote-text{font-size:15px;line-height:1.5;font-style:italic;flex:1;display:flex;align-items:center}
 .quote-author{color:var(--dim);font-size:12px;text-align:right}
@@ -117,19 +133,30 @@ a.tile:hover{background:var(--hover);border-color:var(--line);transform:translat
     </div>
   </div>
 </div>
+<div id="sc-modal" class="modal">
+  <div class="panel-card">
+    <h2 id="sc-title">Ajouter aux raccourcis</h2>
+    <label class="sc-field"><span id="sc-name-lbl">Nom</span><input id="sc-name" type="text" maxlength="60" autocomplete="off"></label>
+    <label class="sc-field"><span id="sc-url-lbl">Adresse</span><input id="sc-url" type="text" spellcheck="false" autocomplete="off" placeholder="https://"></label>
+    <div class="panel-foot">
+      <button class="btn" id="sc-cancel"></button>
+      <button class="btn primary" id="sc-save"></button>
+    </div>
+  </div>
+</div>
 <script>
 const T = {
-  en:{search:"Search the web",go:"Search",widgets:"Widgets",close:"Close",reset:"Reset layout",clock:"Clock",shortcuts:"Shortcuts",notes:"Notes",weather:"Weather",quote:"Quote",city:"City",get:"Show",weatherHint:"Opt-in: sends only this city name to Open-Meteo when you click Show.",quoteText:"Simple things should be simple, complex things should be possible.",quoteAuthor:"Alan Kay",suggestions:"Suggestions",noSug:"No suggestions"},
-  fr:{search:"Rechercher sur le web",go:"Rechercher",widgets:"Widgets",close:"Fermer",reset:"Réinitialiser",clock:"Horloge",shortcuts:"Raccourcis",notes:"Notes",weather:"Météo",quote:"Citation",city:"Ville",get:"Afficher",weatherHint:"Opt-in : seul le nom de la ville est envoyé à Open-Meteo quand vous cliquez sur Afficher.",quoteText:"Les choses simples doivent être simples, les choses complexes doivent être possibles.",quoteAuthor:"Alan Kay",suggestions:"Suggestions",noSug:"Aucune suggestion"},
-  ru:{search:"Поиск в интернете",go:"Найти",widgets:"Виджеты",close:"Закрыть",reset:"Сбросить",clock:"Часы",shortcuts:"Ярлыки",notes:"Заметки",weather:"Погода",quote:"Цитата",city:"Город",get:"Показать",weatherHint:"Только название города отправляется в Open-Meteo по нажатию.",quoteText:"Простое должно быть простым, сложное — возможным.",quoteAuthor:"Алан Кэй",suggestions:"Подсказки",noSug:"Нет подсказок"},
-  it:{search:"Cerca sul web",go:"Cerca",widgets:"Widget",close:"Chiudi",reset:"Reimposta",clock:"Orologio",shortcuts:"Scorciatoie",notes:"Note",weather:"Meteo",quote:"Citazione",city:"Città",get:"Mostra",weatherHint:"Solo il nome della città viene inviato a Open-Meteo.",quoteText:"Le cose semplici dovrebbero essere semplici, quelle complesse possibili.",quoteAuthor:"Alan Kay",suggestions:"Suggerimenti",noSug:"Nessun suggerimento"},
-  es:{search:"Buscar en la web",go:"Buscar",widgets:"Widgets",close:"Cerrar",reset:"Restablecer",clock:"Reloj",shortcuts:"Accesos",notes:"Notas",weather:"Clima",quote:"Cita",city:"Ciudad",get:"Mostrar",weatherHint:"Solo el nombre de la ciudad se envía a Open-Meteo.",quoteText:"Lo simple debe ser simple, lo complejo debe ser posible.",quoteAuthor:"Alan Kay",suggestions:"Sugerencias",noSug:"Sin sugerencias"},
-  de:{search:"Im Web suchen",go:"Suchen",widgets:"Widgets",close:"Schließen",reset:"Zurücksetzen",clock:"Uhr",shortcuts:"Verknüpfungen",notes:"Notizen",weather:"Wetter",quote:"Zitat",city:"Stadt",get:"Anzeigen",weatherHint:"Nur der Städtename wird an Open-Meteo gesendet.",quoteText:"Einfaches sollte einfach sein, Komplexes möglich.",quoteAuthor:"Alan Kay",suggestions:"Vorschläge",noSug:"Keine Vorschläge"},
-  pt:{search:"Pesquisar na web",go:"Pesquisar",widgets:"Widgets",close:"Fechar",reset:"Redefinir",clock:"Relógio",shortcuts:"Atalhos",notes:"Notas",weather:"Clima",quote:"Citação",city:"Cidade",get:"Mostrar",weatherHint:"Apenas o nome da cidade é enviado ao Open-Meteo.",quoteText:"O simples deve ser simples, o complexo possível.",quoteAuthor:"Alan Kay",suggestions:"Sugestões",noSug:"Sem sugestões"},
-  pl:{search:"Szukaj w sieci",go:"Szukaj",widgets:"Widżety",close:"Zamknij",reset:"Resetuj",clock:"Zegar",shortcuts:"Skróty",notes:"Notatki",weather:"Pogoda",quote:"Cytat",city:"Miasto",get:"Pokaż",weatherHint:"Do Open-Meteo wysyłana jest tylko nazwa miasta.",quoteText:"Proste rzeczy powinny być proste, złożone możliwe.",quoteAuthor:"Alan Kay",suggestions:"Podpowiedzi",noSug:"Brak podpowiedzi"},
-  tr:{search:"Web'de ara",go:"Ara",widgets:"Widget'lar",close:"Kapat",reset:"Sıfırla",clock:"Saat",shortcuts:"Kısayollar",notes:"Notlar",weather:"Hava durumu",quote:"Alıntı",city:"Şehir",get:"Göster",weatherHint:"Open-Meteo'ya yalnızca şehir adı gönderilir.",quoteText:"Basit şeyler basit, karmaşık şeyler mümkün olmalı.",quoteAuthor:"Alan Kay",suggestions:"Öneriler",noSug:"Öneri yok"},
-  zh:{search:"搜索网络",go:"搜索",widgets:"小部件",close:"关闭",reset:"重置布局",clock:"时钟",shortcuts:"快捷方式",notes:"笔记",weather:"天气",quote:"名言",city:"城市",get:"显示",weatherHint:"仅在点击时向 Open-Meteo 发送城市名称。",quoteText:"简单的事应当简单，复杂的事应当可能。",quoteAuthor:"艾伦·凯",suggestions:"搜索建议",noSug:"无建议"},
-  ja:{search:"ウェブを検索",go:"検索",widgets:"ウィジェット",close:"閉じる",reset:"リセット",clock:"時計",shortcuts:"ショートカット",notes:"メモ",weather:"天気",quote:"引用",city:"都市",get:"表示",weatherHint:"「表示」を押した時だけ都市名を Open-Meteo に送信します。",quoteText:"単純なことは単純に、複雑なことは可能に。",quoteAuthor:"アラン・ケイ",suggestions:"候補",noSug:"候補なし"}
+  en:{search:"Search the web",go:"Search",widgets:"Widgets",close:"Close",reset:"Reset layout",clock:"Clock",shortcuts:"Shortcuts",notes:"Notes",weather:"Weather",quote:"Quote",city:"City",get:"Show",weatherHint:"Opt-in: sends only this city name to Open-Meteo when you click Show.",quoteText:"Simple things should be simple, complex things should be possible.",quoteAuthor:"Alan Kay",suggestions:"Suggestions",noSug:"No suggestions",addShortcut:"Add shortcut",editShortcut:"Edit shortcut",name:"Name",address:"Address",save:"Save",cancel:"Cancel",del:"Delete",add:"Add",edit:"Edit",remove:"Remove"},
+  fr:{search:"Rechercher sur le web",go:"Rechercher",widgets:"Widgets",close:"Fermer",reset:"Réinitialiser",clock:"Horloge",shortcuts:"Raccourcis",notes:"Notes",weather:"Météo",quote:"Citation",city:"Ville",get:"Afficher",weatherHint:"Opt-in : seul le nom de la ville est envoyé à Open-Meteo quand vous cliquez sur Afficher.",quoteText:"Les choses simples doivent être simples, les choses complexes doivent être possibles.",quoteAuthor:"Alan Kay",suggestions:"Suggestions",noSug:"Aucune suggestion",addShortcut:"Ajouter un raccourci",editShortcut:"Modifier le raccourci",name:"Nom",address:"Adresse",save:"Enregistrer",cancel:"Annuler",del:"Supprimer",add:"Ajouter",edit:"Modifier",remove:"Retirer"},
+  ru:{search:"Поиск в интернете",go:"Найти",widgets:"Виджеты",close:"Закрыть",reset:"Сбросить",clock:"Часы",shortcuts:"Ярлыки",notes:"Заметки",weather:"Погода",quote:"Цитата",city:"Город",get:"Показать",weatherHint:"Только название города отправляется в Open-Meteo по нажатию.",quoteText:"Простое должно быть простым, сложное — возможным.",quoteAuthor:"Алан Кэй",suggestions:"Подсказки",noSug:"Нет подсказок",addShortcut:"Добавить ярлык",editShortcut:"Изменить ярлык",name:"Название",address:"Адрес",save:"Сохранить",cancel:"Отмена",del:"Удалить",add:"Добавить",edit:"Изменить",remove:"Убрать"},
+  it:{search:"Cerca sul web",go:"Cerca",widgets:"Widget",close:"Chiudi",reset:"Reimposta",clock:"Orologio",shortcuts:"Scorciatoie",notes:"Note",weather:"Meteo",quote:"Citazione",city:"Città",get:"Mostra",weatherHint:"Solo il nome della città viene inviato a Open-Meteo.",quoteText:"Le cose semplici dovrebbero essere semplici, quelle complesse possibili.",quoteAuthor:"Alan Kay",suggestions:"Suggerimenti",noSug:"Nessun suggerimento",addShortcut:"Aggiungi scorciatoia",editShortcut:"Modifica scorciatoia",name:"Nome",address:"Indirizzo",save:"Salva",cancel:"Annulla",del:"Elimina",add:"Aggiungi",edit:"Modifica",remove:"Rimuovi"},
+  es:{search:"Buscar en la web",go:"Buscar",widgets:"Widgets",close:"Cerrar",reset:"Restablecer",clock:"Reloj",shortcuts:"Accesos",notes:"Notas",weather:"Clima",quote:"Cita",city:"Ciudad",get:"Mostrar",weatherHint:"Solo el nombre de la ciudad se envía a Open-Meteo.",quoteText:"Lo simple debe ser simple, lo complejo debe ser posible.",quoteAuthor:"Alan Kay",suggestions:"Sugerencias",noSug:"Sin sugerencias",addShortcut:"Añadir acceso",editShortcut:"Editar acceso",name:"Nombre",address:"Dirección",save:"Guardar",cancel:"Cancelar",del:"Eliminar",add:"Añadir",edit:"Editar",remove:"Quitar"},
+  de:{search:"Im Web suchen",go:"Suchen",widgets:"Widgets",close:"Schließen",reset:"Zurücksetzen",clock:"Uhr",shortcuts:"Verknüpfungen",notes:"Notizen",weather:"Wetter",quote:"Zitat",city:"Stadt",get:"Anzeigen",weatherHint:"Nur der Städtename wird an Open-Meteo gesendet.",quoteText:"Einfaches sollte einfach sein, Komplexes möglich.",quoteAuthor:"Alan Kay",suggestions:"Vorschläge",noSug:"Keine Vorschläge",addShortcut:"Verknüpfung hinzufügen",editShortcut:"Verknüpfung bearbeiten",name:"Name",address:"Adresse",save:"Speichern",cancel:"Abbrechen",del:"Löschen",add:"Hinzufügen",edit:"Bearbeiten",remove:"Entfernen"},
+  pt:{search:"Pesquisar na web",go:"Pesquisar",widgets:"Widgets",close:"Fechar",reset:"Redefinir",clock:"Relógio",shortcuts:"Atalhos",notes:"Notas",weather:"Clima",quote:"Citação",city:"Cidade",get:"Mostrar",weatherHint:"Apenas o nome da cidade é enviado ao Open-Meteo.",quoteText:"O simples deve ser simples, o complexo possível.",quoteAuthor:"Alan Kay",suggestions:"Sugestões",noSug:"Sem sugestões",addShortcut:"Adicionar atalho",editShortcut:"Editar atalho",name:"Nome",address:"Endereço",save:"Salvar",cancel:"Cancelar",del:"Excluir",add:"Adicionar",edit:"Editar",remove:"Remover"},
+  pl:{search:"Szukaj w sieci",go:"Szukaj",widgets:"Widżety",close:"Zamknij",reset:"Resetuj",clock:"Zegar",shortcuts:"Skróty",notes:"Notatki",weather:"Pogoda",quote:"Cytat",city:"Miasto",get:"Pokaż",weatherHint:"Do Open-Meteo wysyłana jest tylko nazwa miasta.",quoteText:"Proste rzeczy powinny być proste, złożone możliwe.",quoteAuthor:"Alan Kay",suggestions:"Podpowiedzi",noSug:"Brak podpowiedzi",addShortcut:"Dodaj skrót",editShortcut:"Edytuj skrót",name:"Nazwa",address:"Adres",save:"Zapisz",cancel:"Anuluj",del:"Usuń",add:"Dodaj",edit:"Edytuj",remove:"Usuń"},
+  tr:{search:"Web'de ara",go:"Ara",widgets:"Widget'lar",close:"Kapat",reset:"Sıfırla",clock:"Saat",shortcuts:"Kısayollar",notes:"Notlar",weather:"Hava durumu",quote:"Alıntı",city:"Şehir",get:"Göster",weatherHint:"Open-Meteo'ya yalnızca şehir adı gönderilir.",quoteText:"Basit şeyler basit, karmaşık şeyler mümkün olmalı.",quoteAuthor:"Alan Kay",suggestions:"Öneriler",noSug:"Öneri yok",addShortcut:"Kısayol ekle",editShortcut:"Kısayolu düzenle",name:"Ad",address:"Adres",save:"Kaydet",cancel:"İptal",del:"Sil",add:"Ekle",edit:"Düzenle",remove:"Kaldır"},
+  zh:{search:"搜索网络",go:"搜索",widgets:"小部件",close:"关闭",reset:"重置布局",clock:"时钟",shortcuts:"快捷方式",notes:"笔记",weather:"天气",quote:"名言",city:"城市",get:"显示",weatherHint:"仅在点击时向 Open-Meteo 发送城市名称。",quoteText:"简单的事应当简单，复杂的事应当可能。",quoteAuthor:"艾伦·凯",suggestions:"搜索建议",noSug:"无建议",addShortcut:"添加快捷方式",editShortcut:"编辑快捷方式",name:"名称",address:"地址",save:"保存",cancel:"取消",del:"删除",add:"添加",edit:"编辑",remove:"移除"},
+  ja:{search:"ウェブを検索",go:"検索",widgets:"ウィジェット",close:"閉じる",reset:"リセット",clock:"時計",shortcuts:"ショートカット",notes:"メモ",weather:"天気",quote:"引用",city:"都市",get:"表示",weatherHint:"「表示」を押した時だけ都市名を Open-Meteo に送信します。",quoteText:"単純なことは単純に、複雑なことは可能に。",quoteAuthor:"アラン・ケイ",suggestions:"候補",noSug:"候補なし",addShortcut:"ショートカットを追加",editShortcut:"ショートカットを編集",name:"名前",address:"アドレス",save:"保存",cancel:"キャンセル",del:"削除",add:"追加",edit:"編集",remove:"削除"}
 };
 const lang = Object.prototype.hasOwnProperty.call(T, (navigator.language || "en").slice(0,2).toLowerCase()) ? navigator.language.slice(0,2).toLowerCase() : "en";
 const txt = T[lang] || T.en;
@@ -145,16 +172,9 @@ const ENGINES = {
   brave:"https://search.brave.com/search?q=", qwant:"https://www.qwant.com/?q=",
   ecosia:"https://www.ecosia.org/search?q=", yandex:"https://yandex.com/search/?text="
 };
-const LINKS = [
-  ["Wikipedia","https://www.wikipedia.org/","#5b6b7a"],
-  ["GitHub","https://github.com/","#24292f"],
-  ["YouTube","https://www.youtube.com/","#e5484d"],
-  ["Reddit","https://www.reddit.com/","#ff5722"],
-  ["Hacker News","https://news.ycombinator.com/","#f26522"],
-  ["MDN","https://developer.mozilla.org/","#3b6ef5"],
-  ["Stack Overflow","https://stackoverflow.com/","#d97706"],
-  ["Qwant","https://www.qwant.com/","#5b5bd6"]
-];
+const GOOGLE_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+const DEFAULT_SHORTCUTS = [{ name:"Google", url:"https://www.google.com/", icon:"google" }];
+const TILE_COLORS = ["#5b6b7a","#24292f","#e5484d","#f26522","#3b6ef5","#d97706","#5b5bd6","#0f9d8a"];
 const WIDGET_META = [
   ["search","search"],["clock","clock"],["shortcuts","shortcuts"],["notes","notes"],["weather","weather"],["quote","quote"]
 ];
@@ -168,6 +188,7 @@ const DEFAULTS = {
     weather:{x:3,y:16,w:8,h:5}
   },
   hidden: [],
+  shortcuts: [{ name:"Google", url:"https://www.google.com/", icon:"google" }],
   notes: "",
   city: "",
   weatherOptIn: false,
@@ -191,6 +212,11 @@ function mergeState(saved){
     }
   }
   if (Array.isArray(saved.hidden)) base.hidden = saved.hidden.filter((x) => typeof x === "string");
+  if (Array.isArray(saved.shortcuts)) {
+    base.shortcuts = saved.shortcuts.filter((s) => s && typeof s === "object" && typeof s.url === "string" && /^https?:\/\//i.test(s.url) && typeof s.name === "string")
+      .slice(0, 24)
+      .map((s) => ({ name: s.name.slice(0, 60), url: s.url, icon: (s.icon === "google" || (typeof s.icon === "string" && s.icon.startsWith("data:image/"))) ? s.icon : null }));
+  }
   if (typeof saved.notes === "string") base.notes = saved.notes.slice(0, 20000);
   if (typeof saved.city === "string") base.city = saved.city.slice(0, 80);
   if (saved.weatherOptIn === true) base.weatherOptIn = true;
@@ -381,16 +407,118 @@ function updateClock(){
   clockEls[1].textContent = now.toLocaleDateString(locale(), { weekday:"long", day:"numeric", month:"long" });
 }
 function locale(){ return {fr:"fr-FR",ru:"ru-RU",it:"it-IT",es:"es-ES",de:"de-DE",pt:"pt-BR",pl:"pl-PL",tr:"tr-TR",zh:"zh-CN",ja:"ja-JP"}[lang] || "en-US"; }
+function shortcutIcon(s){
+  const dot = el("span", "dot");
+  if (s.icon === "google") {
+    dot.classList.add("google");
+    dot.innerHTML = GOOGLE_LOGO;
+    return dot;
+  }
+  if (typeof s.icon === "string" && s.icon.startsWith("data:image/")) {
+    const img = new Image();
+    img.src = s.icon; img.alt = "";
+    img.addEventListener("error", () => { dot.textContent = (s.name || "?").slice(0,1).toUpperCase(); dot.style.background = "#5b6b7a"; });
+    dot.append(img);
+    return dot;
+  }
+  const label = (s.name || s.url || "?").trim();
+  let h = 0;
+  for (const c of label) h = (h * 31 + c.charCodeAt(0)) % 997;
+  dot.textContent = (label.slice(0,1) || "?").toUpperCase();
+  dot.style.background = TILE_COLORS[Math.abs(h) % TILE_COLORS.length];
+  return dot;
+}
 function buildShortcuts(body){
+  if (!Array.isArray(state.shortcuts)) state.shortcuts = clone(DEFAULT_SHORTCUTS);
   const grid = el("div", "shortcuts");
-  for (const [name, url, color] of LINKS) {
-    const a = el("a", "tile"); a.href = url;
-    const dot = el("span", "dot", name.slice(0,1)); dot.style.background = color;
-    a.append(dot, el("span", "", name));
-    grid.append(a);
+  state.shortcuts.forEach((s, i) => {
+    const cell = el("div", "tile-cell");
+    const a = el("a", "tile");
+    a.href = s.url;
+    a.title = s.name + "\n" + s.url;
+    a.append(shortcutIcon(s), el("span", "tile-label", s.name));
+    const actions = el("div", "tile-actions");
+    const edit = el("button", "tile-act edit", "✎");
+    edit.type = "button"; edit.title = tr("editShortcut"); edit.setAttribute("aria-label", tr("editShortcut") + " " + s.name);
+    edit.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); openShortcutEditor(i); });
+    const del = el("button", "tile-act del", "×");
+    del.type = "button"; del.title = tr("remove"); del.setAttribute("aria-label", tr("remove") + " " + s.name);
+    del.addEventListener("click", (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      state.shortcuts.splice(i, 1);
+      saveState(); renderWidgets();
+    });
+    actions.append(edit, del);
+    cell.append(a, actions);
+    grid.append(cell);
+  });
+  if (state.shortcuts.length < 24) {
+    const add = el("button", "tile", "");
+    add.type = "button"; add.title = tr("addShortcut");
+    add.append(el("span", "dot add", "+"), el("span", "tile-label", tr("add")));
+    add.addEventListener("click", () => openShortcutEditor(-1));
+    grid.append(add);
   }
   body.append(grid);
 }
+const scModal = document.getElementById("sc-modal");
+const scName = document.getElementById("sc-name");
+const scUrl = document.getElementById("sc-url");
+const scSave = document.getElementById("sc-save");
+let scEditIndex = -1;
+document.getElementById("sc-title").textContent = tr("addShortcut");
+document.getElementById("sc-name-lbl").textContent = tr("name");
+document.getElementById("sc-url-lbl").textContent = tr("address");
+document.getElementById("sc-cancel").textContent = tr("cancel");
+scSave.textContent = tr("save");
+function openShortcutEditor(index){
+  scEditIndex = index;
+  const s = index >= 0 ? state.shortcuts[index] : null;
+  document.getElementById("sc-title").textContent = tr(s ? "editShortcut" : "addShortcut");
+  scName.value = s ? s.name : "";
+  scUrl.value = s ? s.url : "";
+  scSave.disabled = false;
+  scModal.classList.add("open");
+  setTimeout(() => scName.focus(), 30);
+}
+function closeShortcutEditor(){ scModal.classList.remove("open"); }
+document.getElementById("sc-cancel").addEventListener("click", closeShortcutEditor);
+scModal.addEventListener("mousedown", (ev) => { if (ev.target === scModal) closeShortcutEditor(); });
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && scModal.classList.contains("open")) { ev.preventDefault(); closeShortcutEditor(); }
+});
+scUrl.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); scSave.click(); } });
+scSave.addEventListener("click", async () => {
+  let raw = scUrl.value.trim();
+  if (!raw) { scUrl.focus(); return; }
+  if (!/^https?:\/\//i.test(raw)) raw = "https://" + raw;
+  let parsed;
+  try { parsed = new URL(raw); } catch (e) { scUrl.focus(); return; }
+  if (!/^https?:$/i.test(parsed.protocol) || !parsed.hostname) { scUrl.focus(); return; }
+  const cleanUrl = parsed.toString();
+  const host = parsed.hostname.replace(/^www\./i, "");
+  const name = (scName.value.trim() || host).slice(0, 60);
+  const existing = scEditIndex >= 0 ? state.shortcuts[scEditIndex] : null;
+  let icon = existing && existing.url === cleanUrl ? existing.icon : null;
+  if (!icon && host.toLowerCase() === "google.com" && (parsed.pathname === "/" || parsed.pathname === "")) icon = "google";
+  if (!icon && invoke) {
+    scSave.disabled = true;
+    try {
+      const fetched = await invoke("favicon_get", { url: cleanUrl });
+      if (typeof fetched === "string" && fetched.startsWith("data:image/")) icon = fetched;
+    } catch (e) {}
+    scSave.disabled = false;
+  }
+  const entry = { name, url: cleanUrl, icon: icon || null };
+  if (scEditIndex >= 0) state.shortcuts[scEditIndex] = entry;
+  else {
+    if (state.shortcuts.length >= 24) { closeShortcutEditor(); return; }
+    state.shortcuts.push(entry);
+  }
+  saveState();
+  closeShortcutEditor();
+  renderWidgets();
+});
 function buildNotes(body){
   const ta = el("textarea", "note");
   ta.placeholder = tr("notes"); ta.value = state.notes || "";
@@ -481,6 +609,16 @@ window.addEventListener("resize", () => { for (const card of stage.querySelector
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if ((settings.theme || "system") === "system") applyTheme(); });
   state = mergeState(saved);
   renderWidgets();
+  try {
+    if (window.__TAURI__ && window.__TAURI__.event && window.__TAURI__.event.listen) {
+      window.__TAURI__.event.listen("newtab:updated", (ev) => {
+        if (ev && ev.payload && typeof ev.payload === "object") {
+          state = mergeState(ev.payload);
+          renderWidgets();
+        }
+      });
+    }
+  } catch (e) {}
   setInterval(updateClock, 15000);
 })();
 </script>

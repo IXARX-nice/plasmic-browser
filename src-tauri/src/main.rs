@@ -48,8 +48,10 @@ const CONTENT_SCRIPT: &str = r##"
   window.addEventListener('keydown', (e) => {
     if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); history.back(); return; }
     if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); history.forward(); return; }
-    const ctrl = e.ctrlKey || e.metaKey;
-    if (!ctrl) return;
+  if (e.key === 'F11') { e.preventDefault(); send('fullscreen'); return; }
+  if (window.__PLAZM_FS && e.key === 'Escape') { send('exfull'); return; }
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (!ctrl) return;
     const k = e.key.toLowerCase();
     if (k === 't') { e.preventDefault(); send(e.shiftKey ? 'reopentab' : 'newtab'); }
     else if (k === 'w') { e.preventDefault(); send('closetab'); }
@@ -118,6 +120,7 @@ struct Inner {
     active: Option<u32>,
     closed: Vec<String>,
     panel: bool,
+    fullscreen: bool,
     zoom: f64,
     next_download_id: u32,
     pending_downloads: HashMap<u32, PendingDownload>,
@@ -197,6 +200,7 @@ impl Inner {
             active: None,
             closed: Vec::new(),
             panel: false,
+            fullscreen: false,
             zoom: 1.0,
             next_download_id: 1,
             pending_downloads: HashMap::new(),
@@ -230,6 +234,14 @@ fn content_bounds(w: f64, h: f64) -> tauri::Rect {
     }
 }
 
+/// Plein écran réel : le contenu occupe toute la fenêtre, sans chrome.
+fn content_bounds_full(w: f64, h: f64) -> tauri::Rect {
+    tauri::Rect {
+        position: LogicalPosition::new(0.0, 0.0).into(),
+        size: LogicalSize::new(w.max(320.0), h.max(120.0)).into(),
+    }
+}
+
 /// Recalcule toutes les bounds depuis la taille réelle de la fenêtre.
 ///
 /// Appelé à chaque `Resized` / `ScaleFactorChanged` : c'est ce qui corrige le
@@ -245,9 +257,10 @@ fn relayout(app: &AppHandle) {
     };
 
     let st = app.state::<AppState>();
-    let (panel, active) = match st.inner.lock() {
+    let (panel, fullscreen, active) = match st.inner.lock() {
         Ok(inner) => (
             inner.panel,
+            inner.fullscreen,
             inner
                 .active
                 .and_then(|id| inner.tabs.iter().find(|t| t.id == id))
@@ -257,21 +270,29 @@ fn relayout(app: &AppHandle) {
     };
 
     if let Some(chrome) = app.get_webview("chrome") {
-        let rect = if panel {
-            chrome_bounds(w, h)
+        if fullscreen {
+            let _ = chrome.hide();
         } else {
-            tauri::Rect {
-                position: LogicalPosition::new(0.0, 0.0).into(),
-                size: LogicalSize::new(w.max(MIN_W), CHROME_H).into(),
-            }
-        };
-        let _ = chrome.set_bounds(rect);
+            let _ = chrome.show();
+            let rect = if panel {
+                chrome_bounds(w, h)
+            } else {
+                tauri::Rect {
+                    position: LogicalPosition::new(0.0, 0.0).into(),
+                    size: LogicalSize::new(w.max(MIN_W), CHROME_H).into(),
+                }
+            };
+            let _ = chrome.set_bounds(rect);
+        }
     }
 
     if let Some(label) = active
         && let Some(webview) = app.get_webview(&label)
     {
-        if panel {
+        if fullscreen {
+            let _ = webview.set_bounds(content_bounds_full(w, h));
+            let _ = webview.show();
+        } else if panel {
             let _ = webview.hide();
         } else {
             let _ = webview.set_bounds(content_bounds(w, h));
@@ -945,6 +966,176 @@ async fn fetch_favicon(app: &AppHandle, tab_id: u32, raw_url: String) {
     apply_favicon(app, tab_id, host, data_url);
 }
 
+// ---------------------------------------------------------------------------
+// Raccourcis du nouvel onglet
+// ---------------------------------------------------------------------------
+
+fn default_shortcuts() -> serde_json::Value {
+    serde_json::json!([
+        { "name": "Google", "url": "https://www.google.com/", "icon": "google" }
+    ])
+}
+
+fn html_attr(tag: &str, name: &str) -> Option<String> {
+    let lower = tag.to_ascii_lowercase();
+    let needle = format!("{name}=");
+    let mut from = 0;
+    while let Some(pos) = lower[from..].find(&needle) {
+        let abs = from + pos;
+        let boundary = abs == 0
+            || lower[..abs]
+                .chars()
+                .next_back()
+                .is_some_and(|c| c.is_whitespace() || c == '<');
+        if boundary {
+            let rest = tag[abs + needle.len()..].trim_start();
+            let mut chars = rest.chars();
+            let first = chars.next()?;
+            if first == '"' || first == '\'' {
+                let inner = &rest[1..];
+                let end = inner.find(first)?;
+                return Some(inner[..end].to_string());
+            }
+            let end = rest
+                .find(|c: char| c.is_whitespace() || c == '>')
+                .unwrap_or(rest.len());
+            return Some(rest[..end].to_string());
+        }
+        from = abs + needle.len();
+    }
+    None
+}
+
+/// Extrait l'URL absolue de l'icône déclarée par une page HTML.
+fn extract_icon_href(html: &str, base: &Url) -> Option<String> {
+    let lower = html.to_ascii_lowercase();
+    let mut from = 0;
+    while let Some(pos) = lower[from..].find("<link") {
+        let start = from + pos;
+        let end = lower[start..].find('>').map(|e| start + e)?;
+        let tag = &html[start..end];
+        if let Some(rel) = html_attr(tag, "rel") {
+            let rel = rel.to_ascii_lowercase();
+            let is_icon = rel
+                .split_whitespace()
+                .any(|r| matches!(r, "icon" | "shortcut" | "apple-touch-icon"));
+            if is_icon && let Some(href) = html_attr(tag, "href") {
+                let href = href.trim();
+                if !href.is_empty()
+                    && !href.to_ascii_lowercase().starts_with("data:")
+                    && let Ok(url) = base.join(href)
+                    && matches!(url.scheme(), "http" | "https")
+                {
+                    return Some(url.to_string());
+                }
+            }
+        }
+        from = start + 5;
+    }
+    None
+}
+
+fn origin_favicon_url(parsed: &Url) -> Option<String> {
+    let host = parsed.host_str()?;
+    let mut origin = format!("{}://{}", parsed.scheme(), host);
+    if let Some(port) = parsed.port() {
+        origin.push_str(&format!(":{port}"));
+    }
+    Some(format!("{origin}/favicon.ico"))
+}
+
+/// Tente de récupérer une icône de site : d'abord celle déclarée par la page,
+/// sinon `/favicon.ico` à la racine de l'origine.
+fn fetch_site_icon(page_url: &str) -> Option<String> {
+    let parsed = Url::parse(page_url).ok()?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return None;
+    }
+    let agent = ureq::AgentBuilder::new()
+        .timeout(Duration::from_secs(4))
+        .build();
+    if let Ok(response) = agent
+        .get(parsed.as_str())
+        .set("Accept", "text/html,application/xhtml+xml")
+        .call()
+    {
+        let content_type = response
+            .header("Content-Type")
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        if content_type.contains("html") {
+            let mut html = String::new();
+            let _ = response
+                .into_reader()
+                .take(256 * 1024)
+                .read_to_string(&mut html);
+            if let Some(href) = extract_icon_href(&html, &parsed)
+                && let Ok(icon_url) = Url::parse(&href)
+                && let Ok((ct, bytes)) = fetch_favicon_bytes(&icon_url)
+                && let Some(data) = data_url_for_icon(&ct, &bytes)
+            {
+                return Some(data);
+            }
+        }
+    }
+    let fallback = Url::parse(&origin_favicon_url(&parsed)?).ok()?;
+    let (ct, bytes) = fetch_favicon_bytes(&fallback).ok()?;
+    data_url_for_icon(&ct, &bytes)
+}
+
+/// Ajoute (ou met à jour) un raccourci dans l'état du nouvel onglet.
+fn merge_shortcut(
+    state: &mut serde_json::Value,
+    name: &str,
+    url: &str,
+    icon: Option<String>,
+) -> Result<(), String> {
+    let parsed = Url::parse(url.trim()).map_err(|_| "URL invalide".to_string())?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return Err("URL invalide".to_string());
+    }
+    let clean_url = parsed.to_string();
+    let host = parsed.host_str().unwrap_or("").to_string();
+    let name = name.trim();
+    let name: String = if name.is_empty() {
+        host.clone()
+    } else {
+        name.chars().take(60).collect()
+    };
+    if !state.is_object() {
+        *state = serde_json::json!({});
+    }
+    let obj = state.as_object_mut().ok_or("état invalide")?;
+    let arr = obj
+        .entry("shortcuts")
+        .or_insert_with(default_shortcuts)
+        .as_array_mut()
+        .ok_or("raccourcis invalides")?;
+    let icon_value = match icon {
+        Some(ref data) if data.starts_with("data:image/") => serde_json::json!(data),
+        _ => serde_json::Value::Null,
+    };
+    if let Some(existing) = arr
+        .iter_mut()
+        .find(|item| item.get("url").and_then(|u| u.as_str()) == Some(clean_url.as_str()))
+    {
+        existing["name"] = serde_json::json!(name);
+        if !icon_value.is_null() {
+            existing["icon"] = icon_value;
+        }
+        return Ok(());
+    }
+    if arr.len() >= 24 {
+        return Err("limite de raccourcis atteinte (24)".to_string());
+    }
+    arr.push(serde_json::json!({
+        "name": name,
+        "url": clean_url,
+        "icon": icon_value,
+    }));
+    Ok(())
+}
+
 fn apply_favicon(app: &AppHandle, tab_id: u32, host: String, data_url: String) {
     let st = app.state::<AppState>();
     let changed = {
@@ -976,11 +1167,11 @@ fn apply_favicon(app: &AppHandle, tab_id: u32, host: String, data_url: String) {
 
 async fn core_activate(app: &AppHandle, id: u32) -> Result<(), String> {
     let st = app.state::<AppState>();
-    let (labels, panel, zoom) = {
+    let (labels, panel, fullscreen, zoom) = {
         let inner = st.inner.lock().map_err(|_| "état verrouillé")?;
         let labels: Vec<(u32, String)> =
             inner.tabs.iter().map(|t| (t.id, t.label.clone())).collect();
-        (labels, inner.panel, inner.zoom)
+        (labels, inner.panel, inner.fullscreen, inner.zoom)
     };
 
     let window = app.get_window("main").ok_or("fenêtre principale absente")?;
@@ -988,13 +1179,19 @@ async fn core_activate(app: &AppHandle, id: u32) -> Result<(), String> {
 
     for (tab_id, label) in labels {
         if let Some(webview) = app.get_webview(&label) {
-            if tab_id == id && !panel {
-                webview
-                    .set_bounds(content_bounds(w, h))
-                    .map_err(|e| e.to_string())?;
+            if tab_id == id && (fullscreen || !panel) {
+                let bounds = if fullscreen {
+                    content_bounds_full(w, h)
+                } else {
+                    content_bounds(w, h)
+                };
+                webview.set_bounds(bounds).map_err(|e| e.to_string())?;
                 webview.show().map_err(|e| e.to_string())?;
                 let _ = webview.set_zoom(zoom);
                 let _ = webview.set_focus();
+                if fullscreen {
+                    let _ = webview.eval("window.__PLAZM_FS=true;");
+                }
             } else {
                 let _ = webview.hide();
             }
@@ -1242,10 +1439,26 @@ async fn core_activate_index(app: &AppHandle, n: usize) -> Result<(), String> {
 }
 
 async fn core_panel(app: &AppHandle, open: bool) -> Result<(), String> {
+    let mut leave_fullscreen = false;
     {
         let st = app.state::<AppState>();
         let mut inner = st.inner.lock().map_err(|_| "état verrouillé")?;
         inner.panel = open;
+        if open && inner.fullscreen {
+            inner.fullscreen = false;
+            leave_fullscreen = true;
+        }
+    }
+    if leave_fullscreen {
+        if let Some(window) = app.get_window("main") {
+            let _ = window.set_fullscreen(false);
+        }
+        if let Some((_, label, _, _)) = active_tab(app)
+            && let Some(webview) = app.get_webview(&label)
+        {
+            let _ = webview.eval("window.__PLAZM_FS=false;");
+        }
+        let _ = app.emit("fullscreen:changed", false);
     }
     relayout(app);
     let _ = app.emit("panel:changed", open);
@@ -1258,7 +1471,63 @@ async fn core_panel(app: &AppHandle, open: bool) -> Result<(), String> {
     Ok(())
 }
 
+async fn core_set_fullscreen(app: &AppHandle, on: bool) -> Result<bool, String> {
+    let window = app.get_window("main").ok_or("fenêtre principale absente")?;
+    {
+        let st = app.state::<AppState>();
+        let mut inner = st.inner.lock().map_err(|_| "état verrouillé")?;
+        inner.fullscreen = on;
+        if on {
+            inner.panel = false;
+        }
+    }
+    let current = window.is_fullscreen().unwrap_or(false);
+    if current != on {
+        window.set_fullscreen(on).map_err(|e| e.to_string())?;
+    }
+    if let Some((_, label, _, _)) = active_tab(app)
+        && let Some(webview) = app.get_webview(&label)
+    {
+        let _ = webview.eval(if on {
+            "window.__PLAZM_FS=true;"
+        } else {
+            "window.__PLAZM_FS=false;"
+        });
+    }
+    relayout(app);
+    let _ = app.emit("fullscreen:changed", on);
+    let _ = app.emit("panel:changed", false);
+    if !on
+        && let Some((_, label, _, _)) = active_tab(app)
+        && let Some(webview) = app.get_webview(&label)
+    {
+        let _ = webview.set_focus();
+    }
+    Ok(on)
+}
+
 async fn core_focus_chrome(app: &AppHandle) -> Result<(), String> {
+    let fullscreen = {
+        let st = app.state::<AppState>();
+        let mut inner = st.inner.lock().map_err(|_| "état verrouillé")?;
+        let was = inner.fullscreen;
+        inner.fullscreen = false;
+        inner.panel = false;
+        was
+    };
+    if fullscreen {
+        if let Some(window) = app.get_window("main") {
+            let _ = window.set_fullscreen(false);
+        }
+        if let Some((_, label, _, _)) = active_tab(app)
+            && let Some(webview) = app.get_webview(&label)
+        {
+            let _ = webview.eval("window.__PLAZM_FS=false;");
+        }
+        relayout(app);
+        let _ = app.emit("fullscreen:changed", false);
+        let _ = app.emit("panel:changed", false);
+    }
     let chrome = app.get_webview("chrome").ok_or("chrome absent")?;
     chrome.show().map_err(|e| e.to_string())?;
     chrome.set_focus().map_err(|e| e.to_string())?;
@@ -1301,6 +1570,14 @@ async fn dispatch(app: &AppHandle, id: u32, cmd: &str) -> Result<(), String> {
         "newtab" => core_new_tab(app, None).await,
         "closetab" => core_close_tab(app, id).await,
         "focus" => core_focus_chrome(app).await,
+        "fullscreen" => {
+            let current = {
+                let st = app.state::<AppState>();
+                st.inner.lock().map(|i| i.fullscreen).unwrap_or(false)
+            };
+            core_set_fullscreen(app, !current).await.map(|_| ())
+        }
+        "exfull" => core_set_fullscreen(app, false).await.map(|_| ()),
         "reopentab" => core_reopen(app).await,
         "nexttab" => core_cycle(app, 1).await,
         "prevtab" => core_cycle(app, -1).await,
@@ -1600,10 +1877,12 @@ async fn zoom_reset(app: AppHandle) -> Result<f64, String> {
 
 #[tauri::command]
 async fn toggle_fullscreen(app: AppHandle) -> Result<bool, String> {
-    let window = app.get_window("main").ok_or("fenêtre principale absente")?;
-    let current = window.is_fullscreen().map_err(|e| e.to_string())?;
-    window.set_fullscreen(!current).map_err(|e| e.to_string())?;
-    Ok(!current)
+    let current = {
+        let st = app.state::<AppState>();
+        let inner = st.inner.lock().map_err(|_| "état verrouillé")?;
+        inner.fullscreen
+    };
+    core_set_fullscreen(&app, !current).await
 }
 
 #[tauri::command]
@@ -1891,6 +2170,79 @@ async fn newtab_set(app: AppHandle, state: serde_json::Value) -> Result<(), Stri
 }
 
 #[tauri::command]
+async fn favicon_get(app: AppHandle, url: String) -> Result<Option<String>, String> {
+    let parsed = Url::parse(url.trim()).map_err(|_| "URL invalide".to_string())?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return Err("URL invalide".to_string());
+    }
+    let host = parsed.host_str().unwrap_or("").to_lowercase();
+    {
+        let st = app.state::<AppState>();
+        if let Ok(store) = st.store.lock()
+            && let Some(cached) = store.cached_favicon(&host)
+        {
+            return Ok(Some(cached));
+        }
+    }
+    let target = parsed.to_string();
+    let fetched = tauri::async_runtime::spawn_blocking(move || fetch_site_icon(&target)).await;
+    let icon = match fetched {
+        Ok(Some(data)) => {
+            let st = app.state::<AppState>();
+            if let Ok(mut store) = st.store.lock() {
+                store.cache_favicon(&host, &data);
+            }
+            Some(data)
+        }
+        _ => None,
+    };
+    Ok(icon)
+}
+
+#[tauri::command]
+async fn shortcut_add(app: AppHandle, name: String, url: String) -> Result<(), String> {
+    let parsed = Url::parse(url.trim()).map_err(|_| "URL invalide".to_string())?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return Err("URL invalide".to_string());
+    }
+    let clean_url = parsed.to_string();
+    let host = parsed.host_str().unwrap_or("").to_lowercase();
+    let cached = {
+        let st = app.state::<AppState>();
+        st.store
+            .lock()
+            .ok()
+            .and_then(|store| store.cached_favicon(&host))
+    };
+    let icon = match cached {
+        Some(data) => Some(data),
+        None => {
+            let target = clean_url.clone();
+            let fetched = tauri::async_runtime::spawn_blocking(move || fetch_site_icon(&target))
+                .await
+                .ok()
+                .flatten();
+            if let Some(ref data) = fetched {
+                let st = app.state::<AppState>();
+                if let Ok(mut store) = st.store.lock() {
+                    store.cache_favicon(&host, data);
+                }
+            }
+            fetched
+        }
+    };
+    let st = app.state::<AppState>();
+    let mut store = st.store.lock().map_err(|_| "profil verrouillé")?;
+    let mut state = store.newtab.clone();
+    merge_shortcut(&mut state, &name, &clean_url, icon)?;
+    store.newtab = state.clone();
+    store.save_newtab();
+    drop(store);
+    let _ = app.emit("newtab:updated", state);
+    Ok(())
+}
+
+#[tauri::command]
 async fn permissions_list(app: AppHandle) -> Result<Vec<store::PermissionRule>, String> {
     let st = app.state::<AppState>();
     let store = st.store.lock().map_err(|_| "profil verrouillé")?;
@@ -2030,6 +2382,8 @@ fn main() {
             weather_fetch,
             newtab_get,
             newtab_set,
+            favicon_get,
+            shortcut_add,
             permissions_list,
             permission_set,
             permissions_clear,
@@ -2228,5 +2582,71 @@ mod tests {
             ]
         );
         assert!(parse_suggestions("duckduckgo", "not json").is_empty());
+    }
+
+    #[test]
+    fn default_shortcuts_only_google_with_logo() {
+        let list = default_shortcuts();
+        let arr = list.as_array().unwrap();
+        assert_eq!(arr.len(), 1);
+        assert_eq!(arr[0]["name"], "Google");
+        assert_eq!(arr[0]["url"], "https://www.google.com/");
+        assert_eq!(arr[0]["icon"], "google");
+    }
+
+    #[test]
+    fn merge_shortcut_adds_updates_and_rejects_invalid() {
+        let mut state = serde_json::json!({});
+        merge_shortcut(&mut state, "YouTube", "https://youtube.com/", None).unwrap();
+        let arr = state["shortcuts"].as_array().unwrap();
+        assert_eq!(arr.len(), 2);
+        assert_eq!(arr[0]["name"], "Google");
+        assert_eq!(arr[1]["url"], "https://youtube.com/");
+        assert!(arr[1]["icon"].is_null());
+
+        // Même URL : mise à jour du nom sans doublon.
+        merge_shortcut(&mut state, "YouTube TV", "https://youtube.com/", None).unwrap();
+        let arr = state["shortcuts"].as_array().unwrap();
+        assert_eq!(arr.len(), 2);
+        assert_eq!(arr[1]["name"], "YouTube TV");
+
+        // Nom vide : repli sur l'hôte, icône data URI acceptée.
+        merge_shortcut(
+            &mut state,
+            "  ",
+            "https://example.org/page",
+            Some("data:image/png;base64,AA==".to_string()),
+        )
+        .unwrap();
+        let arr = state["shortcuts"].as_array().unwrap();
+        assert_eq!(arr[2]["name"], "example.org");
+        assert_eq!(arr[2]["icon"], "data:image/png;base64,AA==");
+
+        // Icône non data URI refusée et URL invalide rejetée.
+        assert!(merge_shortcut(&mut state, "X", "javascript:alert(1)", None).is_err());
+        merge_shortcut(
+            &mut state,
+            "X",
+            "https://x.test/",
+            Some("https://evil/icon".to_string()),
+        )
+        .unwrap();
+        let arr = state["shortcuts"].as_array().unwrap();
+        assert!(arr[3]["icon"].is_null());
+    }
+
+    #[test]
+    fn extract_icon_href_resolves_relative_and_skips_data() {
+        let base = Url::parse("https://example.org/a/b").unwrap();
+        let html =
+            r#"<link rel="icon" href="/static/icon.png"><link rel="stylesheet" href="x.css">"#;
+        assert_eq!(
+            extract_icon_href(html, &base).as_deref(),
+            Some("https://example.org/static/icon.png")
+        );
+        let data = r#"<link rel="shortcut icon" href="data:image/png;base64,AA">"#;
+        assert!(extract_icon_href(data, &base).is_none());
+        let empty = r#"<link rel="icon" href="">"#;
+        assert!(extract_icon_href(empty, &base).is_none());
     }
 }
