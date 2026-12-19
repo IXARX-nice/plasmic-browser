@@ -1,6 +1,6 @@
 [package]
 name = "plazm-browser"
-version = "0.1.1"
+version = "0.2.0"
 description = "Plazm Browser — navigateur web rapide et sobre en RAM"
 edition = "2024"
 rust-version = "1.92"

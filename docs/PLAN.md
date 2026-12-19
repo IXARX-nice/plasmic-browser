@@ -237,7 +237,7 @@ Livré (v0.1.0) :
 - [x] Mises à jour OTA (manifeste JSON **signé Ed25519** + SHA-256 + NSIS silencieux, ADR-013 ; v0.1.1).
 - [x] Chrome HTML/CSS/JS natif sans Node (ADR-012), persistance JSON atomique.
 
-Implémenté dans le code (v0.5, 2026-12-19, non publié — commit `feat(v0.5)`) :
+Livré en v0.2.0 (plan v0.5, 2026-12-19) :
 - [x] Favicons réels (canal titre `fav:`, cache `favicons.json`, data URI validées,
   fallback lettre), mode d'affichage `both`/`icon`/`title`, réordonnancement des
   onglets par glisser-déposer (`reorder_tab`).

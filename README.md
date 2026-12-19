@@ -5,7 +5,7 @@ Navigateur web de tous les jours pour **Windows** (`setup.exe`) et, à terme,
 télémétrie, avec les fonctionnalités qu'on utilise réellement. Logo : une **boule
 plasma**.
 
-> **Statut : Phase 1 — premier produit fonctionnel (v0.1.1, 2026-12-17).**
+> **Statut : Phase 1 — premier produit fonctionnel (v0.2.0, 2026-12-19).**
 > Le spike Phase 0 a validé l'architecture multi-webviews sur Windows (GO
 > conditionnel, voir `docs/SPIKE-RESULTS.md`). Le produit vit dans `src-tauri/` et
 > se compile avec Rust seul, sans Node.js. Dépôt :
@@ -13,7 +13,7 @@ plasma**.
 > renommer en `plazm-browser` depuis les réglages GitHub redirigera
 > automatiquement).
 
-## Fonctionnalités (v0.1.1)
+## Fonctionnalités (v0.2.0)
 
 - **Onglets** : une webview native par onglet, création/fermeture/activation,
   réouverture du dernier onglet fermé (Ctrl+Shift+T), cycle Ctrl+Tab, Ctrl+1..9.
@@ -39,7 +39,26 @@ plasma**.
   Ed25519 (clé privée hors dépôt, clé publique embarquée dans l'app), vérification
   de version, téléchargement HTTPS, contrôle SHA-256, installation silencieuse
   NSIS. Vérification automatique consentie à l'onboarding (désactivable).
-- **Page nouvel onglet** locale : recherche web et raccourcis.
+- **Onglets enrichis** : favicons réels (récupérés côté Rust, cache local, data URI),
+  réordonnancement par glisser-déposer, affichage icône + titre / icône seule /
+  titre seule.
+- **Liens externes** (`target="_blank"`, `window.open`) : nouvel onglet **adjacent**
+  à l'onglet courant (style Safari), sans fermer la page d'origine.
+- **Téléchargements** : acceptation explicite (« Accepter / Refuser ») avant toute
+  écriture disque, option « Télécharger sans demander », règles par domaine ou
+  extension, noms de fichiers assainis, anti-collisions, panneau Téléchargements
+  (Ctrl+J).
+- **Page « Nouvel onglet » personnalisable** : widgets en grille libre (recherche,
+  horloge, raccourcis, notes, météo opt-in, citation) déplaçables et
+  redimensionnables, disposition persistée, ou URL personnalisée.
+- **Suggestions de recherche en direct** dans le nouvel onglet et la barre
+  d'adresse (désactivables, jamais journalisées).
+- **Permissions par site** (caméra, micro, notifications, géolocalisation,
+  presse-papiers, USB) : demande explicite, mémorisation, page de gestion dans les
+  réglages, indicateur dans la barre d'outils.
+- **Refonte visuelle style Safari** : barre translucide, barre d'adresse en pilule
+  centrée, onglets compacts, animations douces, `prefers-reduced-motion`
+  (désactivable dans les réglages).
 - **Sécurité** : schémas d'URL autorisés (http, https, file, about, tauri),
   aucune télémétrie, sortie de secours si le lancement échoue.
 

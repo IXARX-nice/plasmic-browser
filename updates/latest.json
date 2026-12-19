@@ -1,11 +1,11 @@
 {
-  "version": "0.1.1",
-  "notes": "Mise à jour de sécurité : les manifestes de mise à jour sont désormais signés (Ed25519) et vérifiés avant toute installation ; seul le mainteneur peut publier une mise à jour.",
-  "pubDate": "2026-12-17",
+  "version": "0.2.0",
+  "notes": "Plazm Browser 0.2.0 : favicons réels et réordonnancement des onglets (avec modes icône + titre / icône seule / titre seule), liens target=\"_blank\" ouverts dans un onglet adjacent à la façon de Safari, téléchargements avec acceptation explicite (Accepter / Refuser), règles par site ou extension et noms de fichiers assainis, page Nouvel onglet personnalisable (widgets en grille libre déplaçables et redimensionnables, ou URL personnalisée), suggestions de recherche en direct, permissions par site (caméra, micro, USB, notifications, etc.) et refonte visuelle Safari.",
+  "pubDate": "2026-12-19",
   "windows": {
-    "url": "https://github.com/IXARX-nice/plasmic-browser/releases/download/v0.1.1/PlazmBrowser-0.1.1-setup.exe",
-    "sha256": "1c5544b2640c047008dd6904cf926d74efc8e7fe495ab3f6146f8f1347d9031f",
-    "size": 2318754
+    "url": "https://github.com/IXARX-nice/plasmic-browser/releases/download/v0.2.0/PlazmBrowser-0.2.0-setup.exe",
+    "sha256": "d930f9592eee97ddbab9759e782fe5754b02419a9ac9dc0af59de57263855a47",
+    "size": 2416135
   },
-  "signature": "68ce8a36547c504f8da8b4bebeab65674d36339abfa0bba778690f8f16f2fd419a0c64d13b6968f43ceda038085de344f0325c9fc83f22b8d6cbfb7477397f0c"
+  "signature": "40c0ed6d15ef63f357ad13a5dd16f68cc02cd63e77ba86d519179e1736f12b354392f7262d2a1abdfcab18447709a271aecdbf0fea9b6bf284f2dfd8ff345a0d"
 }
