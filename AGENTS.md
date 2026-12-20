@@ -148,6 +148,15 @@ Ces règles ne se négocient pas sans un ADR qui les remplace.
     date, notes, URL, SHA-256 et taille). La clé privée n'est **jamais** dans le
     dépôt ; le dépôt peut rester public sans permettre à un tiers de publier une
     mise à jour.
+14. **Traduction obligatoire dans les 11 langues (`en`, `fr`, `ru`, `it`, `es`, `de`, `pt`, `pl`, `tr`, `zh`, `ja`).**
+    Toute chaîne visible de l'interface (chrome `index.html`, page `newtab.html`,
+    onglets, modales, menus, toasts, infobulles `title`, `aria-label`,
+    `document.title`, noms de thèmes, libellés dynamiques de permissions et de
+    téléchargements, formats de dates/heures) **doit** passer par `I18N`/`I18N_EXTRA`/`T`
+    et exister dans **chacune** des 11 langues dès le commit qui l'introduit.
+    Aucun texte codé en dur n'est autorisé ; `newtab.html` doit suivre
+    `settings.language` (jamais seulement `navigator.language`) et réagir à
+    `settings:changed`.
 
 ---
 
@@ -184,7 +193,8 @@ Ces règles ne se négocient pas sans un ADR qui les remplace.
 - Jamais de secret, de binaire de build ou de base SQLite dans le dépôt.
 
 ### Interface
-- Français par défaut, anglais en second ; toutes les chaînes passent par l'i18n.
+- Français par défaut, mais **toutes les 11 langues** (`en`, `fr`, `ru`, `it`, `es`, `de`, `pt`, `pl`, `tr`, `zh`, `ja`) sont obligatoires à parité stricte : aucune nouvelle chaîne ne peut être fusionnée tant qu'elle manque dans une langue (repli `en` uniquement en filet de sécurité runtime).
+- Les dates/heures (`toLocaleString`, `toLocaleTimeString`, `toLocaleDateString`) doivent utiliser la locale correspondant à `settings.language`.
 - Raccourcis : Ctrl+T, Ctrl+W, Ctrl+Shift+T, Ctrl+L, Ctrl+R, Ctrl+Shift+R,
   Ctrl+Tab, Ctrl+1..9, Ctrl+D, Ctrl+Shift+A (recherche d'onglets), Ctrl+F,
   Ctrl+Shift+P (palette), Ctrl+, (réglages), F11 (plein écran), Alt+←/→.
@@ -267,6 +277,7 @@ flatpak-builder --user --install --force-clean build-dir packaging/flatpak/com.p
 | CSP sans `'unsafe-inline'` | chrome ou page nouvel onglet blanche | CSP explicite avec `'unsafe-inline'` pour le chrome local uniquement ; durcir par hash en Phase 2 |
 | `withGlobalTauri: true` | `window.__TAURI__` présent dans le HTML local | acceptable pour le chrome et `newtab.html` (code local) ; ne jamais charger de page distante dans le chrome |
 | OTA vérifiée par SHA-256 seul | manifeste compromis = exécution arbitraire | signature Ed25519 du manifeste (clé privée hors dépôt, clé publique dans `ota.rs`, invariant §4.13), vérifiée avant comparaison de version ; Authenticode + signature de code en Phase 4 |
+| `newtab.html` figé sur `navigator.language` / chaînes codées en dur | page nouvel onglet, thèmes, boîte de téléchargement, dates ou toasts permissions non traduits quand l'utilisateur change de langue (ex. russe) | toujours lire `settings.language` + écouter `settings:changed`, bannir toute chaîne visible hors `I18N`/`I18N_EXTRA`/`T`, passer la locale à `toLocaleString`, traduire `p.kind` via `t("perm." + p.kind)` (invariant §4.14) |
 
 ---
 
@@ -293,6 +304,7 @@ flatpak-builder --user --install --force-clean build-dir packaging/flatpak/com.p
 - [ ] Le comportement est implémenté et testé (nominal + erreur).
 - [ ] `cargo fmt`, `clippy -D warnings`, `cargo test`, `npm run check` passent.
 - [ ] Aucun invariant de §4 violé (relecture explicite).
+- [ ] Toutes les chaînes d'interface existent dans les 11 langues (`index.html` et `newtab.html`), sans texte visible codé en dur (parité vérifiée).
 - [ ] Les budgets de perf ne régressent pas de plus de 15 %.
 - [ ] `AGENTS.md` §11 mis à jour, ADR/plan/recherche corrigés si nécessaire.
 - [ ] Testé manuellement sur au moins un OS, avec la manipulation décrite dans le journal.
@@ -317,3 +329,4 @@ flatpak-builder --user --install --force-clean build-dir packaging/flatpak/com.p
 | 2026-12-19 | **Implémentation v0.5** (publiée dans v0.2.0) : favicons réels (canal titre `fav:`, cache `favicons.json`, data URI validées), réordonnancement des onglets (`reorder_tab`), mode d'affichage `both`/`icon`/`title`, `on_new_window` → onglet adjacent/`end` (`link_open_position`), téléchargements maîtrisés par Rust (`on_download` → `pending` → Accepter/Refuser, règles domaine/extension, `download_auto_accept`, assainissement noms + collisions, `.plazm-part`, panneau Téléchargements, `AutomaticDownloads`), permissions par origine (`permissions.json`, `on_permission_request`, `permission:asked`, page réglages, indicateur), suggestions live (`live_suggest`, omnibox + nouvel onglet), nouvel onglet widgets grille libre 24 colonnes / URL personnalisée (`newtab_get`/`newtab_set`, météo opt-in `weather_fetch`), refonte visuelle Safari CSS + `prefers-reduced-motion`, i18n 11 langues, réglages rétro-compatibles ; ADR-015 | `src-tauri/src/{main.rs,store.rs}`, `src-tauri/dist/{index.html,newtab.html}`, `docs/{DECISIONS,PLAN}.md`, `AGENTS.md` | `cargo fmt --all --check` ; `cargo clippy --offline --all-targets -- -D warnings` ; `cargo test --offline` (**30 tests** : +12 : compat réglages, permissions, règles/modes téléchargement, cache favicons, origine, assainissement, collisions, base64/percent, data URI, parse suggestions) ; `cargo build --release --offline` ; CDP WebView2 sur l'exe release : widgets 6 rendus, réglages complets, `live_suggest` réel, permissions/règles CRUD, mode onglets, réordonnancement `[1,0]`, navigation + favicon Wikipedia (data URI) | binaire release reconstruit ; mémoire non re-mesurée (favicons en cache disque, téléchargements hors thread UI) |
 | 2026-12-19 | Plan v0.5 : ajout au plan de 7 fonctionnalités UI/UX/intégration (favicons réels + réordonnancement onglets avec mode icône seule réglable, liens `target="_blank"` → onglet adjacent style Safari, acceptation des téléchargements par défaut + auto-accept réglable, page nouvel onglet personnalisable + widgets grille libre drag & drop, suggestions de recherche en direct, permissions caméra/micro/USB, refonte visuelle Safari-like) ; architecture §2.3 (extensions `Engine`), modèle SQL (`favicons`, `download_rules`, `newtab_layout`, `newtab_settings`, `permissions`), risques R13–R16, tests, packaging, sécurité | `docs/PLAN.md`, `AGENTS.md` | aucun (documentation, relecture) | — |
 | 2026-12-19 | **Release v0.2.1** : suggestions du nouvel onglet au premier plan (`search-widget` z-index 60, `sug-box` 70), plein écran réel (état Rust `Inner.fullscreen`, chrome masqué, `content_bounds_full`, F11/Échap chrome + contenu via titre médié, `Ctrl+L` restaure), raccourcis du nouvel onglet Google seul par défaut avec logo SVG local + ajout/édition/suppression dans le widget + « Ajouter ce site aux raccourcis » via overlay du menu ⋯ (`shortcut_add`, `favicon_get`, événement `newtab:updated`), i18n 11 langues ; version bump 0.2.1, installateur NSIS `PlazmBrowser-0.2.1-setup.exe` (2 437 110 o, SHA-256 `6ee1f130…5d85099b`) publié dans GitHub Releases (`v0.2.1`, asset vérifié par téléchargement), `updates/latest.json` signé Ed25519 (`verify` → « Signature valide pour la version 0.2.1 »), install `/S` + lancement vérifiés (DisplayVersion 0.2.1, exe 8 680 448 o) ; ADR-015 complété | `src-tauri/src/main.rs`, `src-tauri/dist/{index.html,newtab.html}`, `src-tauri/{Cargo.toml,Cargo.lock,tauri.conf.json}`, `updates/latest.json`, `README.md`, `AGENTS.md`, `docs/{PLAN,DECISIONS}.md` | `cargo fmt --all` ; `cargo clippy --offline --all-targets -- -D warnings` ; `cargo test --offline` (**33 tests**, +3 : défaut Google, fusion/validation raccourcis, extraction icône) ; `cargo tauri build --bundles nsis` (2,32 Mio) ; CDP WebView2 : 8 suggestions au premier plan (`elementFromPoint` dans `.sug-box`), plein écran contenu 1536×864 puis retour 1280×728, menu ⋯ → overlay ajout → raccourci Exemple persisté et affiché, édition puis suppression, modale d'ajout | binaire 8,68 Mo ; pas de changement de perf attendu |
+| 2026-12-19 | **Correctif i18n v0.2.2 (source)** : règle impérative ajoutée dans `AGENTS.md` (§4.14, §5, §8, §10) imposant la traduction dans les 11 langues sur toute l'app ; `newtab.html` synchronisé sur `settings.language` (cache `localStorage` `plazm-lang`, écoute `settings:changed`, `document.title` localisé, libellés modale nettoyés) ; `index.html` : traduction des 12 noms de thèmes (`theme.*`), `downloads.file`, `downloads.site`, `suggest.empty`, traduction de `p.kind` dans le toast `perm.asked`, locale explicite sur `toLocaleString()` dans l'historique, `aria-label` localisés ; bump version `0.2.2` dans `Cargo.toml`/`Cargo.lock`/`tauri.conf.json` (installateur Windows + signature OTA à produire sur Windows avec la clé privée hors dépôt) | `AGENTS.md`, `src-tauri/dist/{index.html,newtab.html}`, `src-tauri/{Cargo.toml,Cargo.lock,tauri.conf.json}` | vérification syntaxe JS (`node --check`) et test de parité stricte des clés sur les 11 langues (`I18N`, `I18N_EXTRA`, `newtab.html`) | aucun (JS/HTML local) |

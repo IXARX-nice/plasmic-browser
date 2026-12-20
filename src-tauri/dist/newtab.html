@@ -135,9 +135,9 @@ a.tile:hover,button.tile:hover{background:var(--hover);border-color:var(--line);
 </div>
 <div id="sc-modal" class="modal">
   <div class="panel-card">
-    <h2 id="sc-title">Ajouter aux raccourcis</h2>
-    <label class="sc-field"><span id="sc-name-lbl">Nom</span><input id="sc-name" type="text" maxlength="60" autocomplete="off"></label>
-    <label class="sc-field"><span id="sc-url-lbl">Adresse</span><input id="sc-url" type="text" spellcheck="false" autocomplete="off" placeholder="https://"></label>
+    <h2 id="sc-title"></h2>
+    <label class="sc-field"><span id="sc-name-lbl"></span><input id="sc-name" type="text" maxlength="60" autocomplete="off"></label>
+    <label class="sc-field"><span id="sc-url-lbl"></span><input id="sc-url" type="text" spellcheck="false" autocomplete="off" placeholder="https://"></label>
     <div class="panel-foot">
       <button class="btn" id="sc-cancel"></button>
       <button class="btn primary" id="sc-save"></button>
@@ -146,22 +146,56 @@ a.tile:hover,button.tile:hover{background:var(--hover);border-color:var(--line);
 </div>
 <script>
 const T = {
-  en:{search:"Search the web",go:"Search",widgets:"Widgets",close:"Close",reset:"Reset layout",clock:"Clock",shortcuts:"Shortcuts",notes:"Notes",weather:"Weather",quote:"Quote",city:"City",get:"Show",weatherHint:"Opt-in: sends only this city name to Open-Meteo when you click Show.",quoteText:"Simple things should be simple, complex things should be possible.",quoteAuthor:"Alan Kay",suggestions:"Suggestions",noSug:"No suggestions",addShortcut:"Add shortcut",editShortcut:"Edit shortcut",name:"Name",address:"Address",save:"Save",cancel:"Cancel",del:"Delete",add:"Add",edit:"Edit",remove:"Remove"},
-  fr:{search:"Rechercher sur le web",go:"Rechercher",widgets:"Widgets",close:"Fermer",reset:"Réinitialiser",clock:"Horloge",shortcuts:"Raccourcis",notes:"Notes",weather:"Météo",quote:"Citation",city:"Ville",get:"Afficher",weatherHint:"Opt-in : seul le nom de la ville est envoyé à Open-Meteo quand vous cliquez sur Afficher.",quoteText:"Les choses simples doivent être simples, les choses complexes doivent être possibles.",quoteAuthor:"Alan Kay",suggestions:"Suggestions",noSug:"Aucune suggestion",addShortcut:"Ajouter un raccourci",editShortcut:"Modifier le raccourci",name:"Nom",address:"Adresse",save:"Enregistrer",cancel:"Annuler",del:"Supprimer",add:"Ajouter",edit:"Modifier",remove:"Retirer"},
-  ru:{search:"Поиск в интернете",go:"Найти",widgets:"Виджеты",close:"Закрыть",reset:"Сбросить",clock:"Часы",shortcuts:"Ярлыки",notes:"Заметки",weather:"Погода",quote:"Цитата",city:"Город",get:"Показать",weatherHint:"Только название города отправляется в Open-Meteo по нажатию.",quoteText:"Простое должно быть простым, сложное — возможным.",quoteAuthor:"Алан Кэй",suggestions:"Подсказки",noSug:"Нет подсказок",addShortcut:"Добавить ярлык",editShortcut:"Изменить ярлык",name:"Название",address:"Адрес",save:"Сохранить",cancel:"Отмена",del:"Удалить",add:"Добавить",edit:"Изменить",remove:"Убрать"},
-  it:{search:"Cerca sul web",go:"Cerca",widgets:"Widget",close:"Chiudi",reset:"Reimposta",clock:"Orologio",shortcuts:"Scorciatoie",notes:"Note",weather:"Meteo",quote:"Citazione",city:"Città",get:"Mostra",weatherHint:"Solo il nome della città viene inviato a Open-Meteo.",quoteText:"Le cose semplici dovrebbero essere semplici, quelle complesse possibili.",quoteAuthor:"Alan Kay",suggestions:"Suggerimenti",noSug:"Nessun suggerimento",addShortcut:"Aggiungi scorciatoia",editShortcut:"Modifica scorciatoia",name:"Nome",address:"Indirizzo",save:"Salva",cancel:"Annulla",del:"Elimina",add:"Aggiungi",edit:"Modifica",remove:"Rimuovi"},
-  es:{search:"Buscar en la web",go:"Buscar",widgets:"Widgets",close:"Cerrar",reset:"Restablecer",clock:"Reloj",shortcuts:"Accesos",notes:"Notas",weather:"Clima",quote:"Cita",city:"Ciudad",get:"Mostrar",weatherHint:"Solo el nombre de la ciudad se envía a Open-Meteo.",quoteText:"Lo simple debe ser simple, lo complejo debe ser posible.",quoteAuthor:"Alan Kay",suggestions:"Sugerencias",noSug:"Sin sugerencias",addShortcut:"Añadir acceso",editShortcut:"Editar acceso",name:"Nombre",address:"Dirección",save:"Guardar",cancel:"Cancelar",del:"Eliminar",add:"Añadir",edit:"Editar",remove:"Quitar"},
-  de:{search:"Im Web suchen",go:"Suchen",widgets:"Widgets",close:"Schließen",reset:"Zurücksetzen",clock:"Uhr",shortcuts:"Verknüpfungen",notes:"Notizen",weather:"Wetter",quote:"Zitat",city:"Stadt",get:"Anzeigen",weatherHint:"Nur der Städtename wird an Open-Meteo gesendet.",quoteText:"Einfaches sollte einfach sein, Komplexes möglich.",quoteAuthor:"Alan Kay",suggestions:"Vorschläge",noSug:"Keine Vorschläge",addShortcut:"Verknüpfung hinzufügen",editShortcut:"Verknüpfung bearbeiten",name:"Name",address:"Adresse",save:"Speichern",cancel:"Abbrechen",del:"Löschen",add:"Hinzufügen",edit:"Bearbeiten",remove:"Entfernen"},
-  pt:{search:"Pesquisar na web",go:"Pesquisar",widgets:"Widgets",close:"Fechar",reset:"Redefinir",clock:"Relógio",shortcuts:"Atalhos",notes:"Notas",weather:"Clima",quote:"Citação",city:"Cidade",get:"Mostrar",weatherHint:"Apenas o nome da cidade é enviado ao Open-Meteo.",quoteText:"O simples deve ser simples, o complexo possível.",quoteAuthor:"Alan Kay",suggestions:"Sugestões",noSug:"Sem sugestões",addShortcut:"Adicionar atalho",editShortcut:"Editar atalho",name:"Nome",address:"Endereço",save:"Salvar",cancel:"Cancelar",del:"Excluir",add:"Adicionar",edit:"Editar",remove:"Remover"},
-  pl:{search:"Szukaj w sieci",go:"Szukaj",widgets:"Widżety",close:"Zamknij",reset:"Resetuj",clock:"Zegar",shortcuts:"Skróty",notes:"Notatki",weather:"Pogoda",quote:"Cytat",city:"Miasto",get:"Pokaż",weatherHint:"Do Open-Meteo wysyłana jest tylko nazwa miasta.",quoteText:"Proste rzeczy powinny być proste, złożone możliwe.",quoteAuthor:"Alan Kay",suggestions:"Podpowiedzi",noSug:"Brak podpowiedzi",addShortcut:"Dodaj skrót",editShortcut:"Edytuj skrót",name:"Nazwa",address:"Adres",save:"Zapisz",cancel:"Anuluj",del:"Usuń",add:"Dodaj",edit:"Edytuj",remove:"Usuń"},
-  tr:{search:"Web'de ara",go:"Ara",widgets:"Widget'lar",close:"Kapat",reset:"Sıfırla",clock:"Saat",shortcuts:"Kısayollar",notes:"Notlar",weather:"Hava durumu",quote:"Alıntı",city:"Şehir",get:"Göster",weatherHint:"Open-Meteo'ya yalnızca şehir adı gönderilir.",quoteText:"Basit şeyler basit, karmaşık şeyler mümkün olmalı.",quoteAuthor:"Alan Kay",suggestions:"Öneriler",noSug:"Öneri yok",addShortcut:"Kısayol ekle",editShortcut:"Kısayolu düzenle",name:"Ad",address:"Adres",save:"Kaydet",cancel:"İptal",del:"Sil",add:"Ekle",edit:"Düzenle",remove:"Kaldır"},
-  zh:{search:"搜索网络",go:"搜索",widgets:"小部件",close:"关闭",reset:"重置布局",clock:"时钟",shortcuts:"快捷方式",notes:"笔记",weather:"天气",quote:"名言",city:"城市",get:"显示",weatherHint:"仅在点击时向 Open-Meteo 发送城市名称。",quoteText:"简单的事应当简单，复杂的事应当可能。",quoteAuthor:"艾伦·凯",suggestions:"搜索建议",noSug:"无建议",addShortcut:"添加快捷方式",editShortcut:"编辑快捷方式",name:"名称",address:"地址",save:"保存",cancel:"取消",del:"删除",add:"添加",edit:"编辑",remove:"移除"},
-  ja:{search:"ウェブを検索",go:"検索",widgets:"ウィジェット",close:"閉じる",reset:"リセット",clock:"時計",shortcuts:"ショートカット",notes:"メモ",weather:"天気",quote:"引用",city:"都市",get:"表示",weatherHint:"「表示」を押した時だけ都市名を Open-Meteo に送信します。",quoteText:"単純なことは単純に、複雑なことは可能に。",quoteAuthor:"アラン・ケイ",suggestions:"候補",noSug:"候補なし",addShortcut:"ショートカットを追加",editShortcut:"ショートカットを編集",name:"名前",address:"アドレス",save:"保存",cancel:"キャンセル",del:"削除",add:"追加",edit:"編集",remove:"削除"}
+  en:{newtabTitle:"New tab",search:"Search the web",go:"Search",widgets:"Widgets",close:"Close",reset:"Reset layout",clock:"Clock",shortcuts:"Shortcuts",notes:"Notes",weather:"Weather",quote:"Quote",city:"City",get:"Show",weatherHint:"Opt-in: sends only this city name to Open-Meteo when you click Show.",quoteText:"Simple things should be simple, complex things should be possible.",quoteAuthor:"Alan Kay",suggestions:"Suggestions",noSug:"No suggestions",addShortcut:"Add shortcut",editShortcut:"Edit shortcut",name:"Name",address:"Address",save:"Save",cancel:"Cancel",del:"Delete",add:"Add",edit:"Edit",remove:"Remove"},
+  fr:{newtabTitle:"Nouvel onglet",search:"Rechercher sur le web",go:"Rechercher",widgets:"Widgets",close:"Fermer",reset:"Réinitialiser",clock:"Horloge",shortcuts:"Raccourcis",notes:"Notes",weather:"Météo",quote:"Citation",city:"Ville",get:"Afficher",weatherHint:"Opt-in : seul le nom de la ville est envoyé à Open-Meteo quand vous cliquez sur Afficher.",quoteText:"Les choses simples doivent être simples, les choses complexes doivent être possibles.",quoteAuthor:"Alan Kay",suggestions:"Suggestions",noSug:"Aucune suggestion",addShortcut:"Ajouter un raccourci",editShortcut:"Modifier le raccourci",name:"Nom",address:"Adresse",save:"Enregistrer",cancel:"Annuler",del:"Supprimer",add:"Ajouter",edit:"Modifier",remove:"Retirer"},
+  ru:{newtabTitle:"Новая вкладка",search:"Поиск в интернете",go:"Найти",widgets:"Виджеты",close:"Закрыть",reset:"Сбросить",clock:"Часы",shortcuts:"Ярлыки",notes:"Заметки",weather:"Погода",quote:"Цитата",city:"Город",get:"Показать",weatherHint:"Только название города отправляется в Open-Meteo по нажатию.",quoteText:"Простое должно быть простым, сложное — возможным.",quoteAuthor:"Алан Кэй",suggestions:"Подсказки",noSug:"Нет подсказок",addShortcut:"Добавить ярлык",editShortcut:"Изменить ярлык",name:"Название",address:"Адрес",save:"Сохранить",cancel:"Отмена",del:"Удалить",add:"Добавить",edit:"Изменить",remove:"Убрать"},
+  it:{newtabTitle:"Nuova scheda",search:"Cerca sul web",go:"Cerca",widgets:"Widget",close:"Chiudi",reset:"Reimposta",clock:"Orologio",shortcuts:"Scorciatoie",notes:"Note",weather:"Meteo",quote:"Citazione",city:"Città",get:"Mostra",weatherHint:"Solo il nome della città viene inviato a Open-Meteo.",quoteText:"Le cose semplici dovrebbero essere semplici, quelle complesse possibili.",quoteAuthor:"Alan Kay",suggestions:"Suggerimenti",noSug:"Nessun suggerimento",addShortcut:"Aggiungi scorciatoia",editShortcut:"Modifica scorciatoia",name:"Nome",address:"Indirizzo",save:"Salva",cancel:"Annulla",del:"Elimina",add:"Aggiungi",edit:"Modifica",remove:"Rimuovi"},
+  es:{newtabTitle:"Nueva pestaña",search:"Buscar en la web",go:"Buscar",widgets:"Widgets",close:"Cerrar",reset:"Restablecer",clock:"Reloj",shortcuts:"Accesos",notes:"Notas",weather:"Clima",quote:"Cita",city:"Ciudad",get:"Mostrar",weatherHint:"Solo el nombre de la ciudad se envía a Open-Meteo.",quoteText:"Lo simple debe ser simple, lo complejo debe ser posible.",quoteAuthor:"Alan Kay",suggestions:"Sugerencias",noSug:"Sin sugerencias",addShortcut:"Añadir acceso",editShortcut:"Editar acceso",name:"Nombre",address:"Dirección",save:"Guardar",cancel:"Cancelar",del:"Eliminar",add:"Añadir",edit:"Editar",remove:"Quitar"},
+  de:{newtabTitle:"Neuer Tab",search:"Im Web suchen",go:"Suchen",widgets:"Widgets",close:"Schließen",reset:"Zurücksetzen",clock:"Uhr",shortcuts:"Verknüpfungen",notes:"Notizen",weather:"Wetter",quote:"Zitat",city:"Stadt",get:"Anzeigen",weatherHint:"Nur der Städtename wird an Open-Meteo gesendet.",quoteText:"Einfaches sollte einfach sein, Komplexes möglich.",quoteAuthor:"Alan Kay",suggestions:"Vorschläge",noSug:"Keine Vorschläge",addShortcut:"Verknüpfung hinzufügen",editShortcut:"Verknüpfung bearbeiten",name:"Name",address:"Adresse",save:"Speichern",cancel:"Abbrechen",del:"Löschen",add:"Hinzufügen",edit:"Bearbeiten",remove:"Entfernen"},
+  pt:{newtabTitle:"Nova aba",search:"Pesquisar na web",go:"Pesquisar",widgets:"Widgets",close:"Fechar",reset:"Redefinir",clock:"Relógio",shortcuts:"Atalhos",notes:"Notas",weather:"Clima",quote:"Citação",city:"Cidade",get:"Mostrar",weatherHint:"Apenas o nome da cidade é enviado ao Open-Meteo.",quoteText:"O simples deve ser simples, o complexo possível.",quoteAuthor:"Alan Kay",suggestions:"Sugestões",noSug:"Sem sugestões",addShortcut:"Adicionar atalho",editShortcut:"Editar atalho",name:"Nome",address:"Endereço",save:"Salvar",cancel:"Cancelar",del:"Excluir",add:"Adicionar",edit:"Editar",remove:"Remover"},
+  pl:{newtabTitle:"Nowa karta",search:"Szukaj w sieci",go:"Szukaj",widgets:"Widżety",close:"Zamknij",reset:"Resetuj",clock:"Zegar",shortcuts:"Skróty",notes:"Notatki",weather:"Pogoda",quote:"Cytat",city:"Miasto",get:"Pokaż",weatherHint:"Do Open-Meteo wysyłana jest tylko nazwa miasta.",quoteText:"Proste rzeczy powinny być proste, złożone możliwe.",quoteAuthor:"Alan Kay",suggestions:"Podpowiedzi",noSug:"Brak podpowiedzi",addShortcut:"Dodaj skrót",editShortcut:"Edytuj skrót",name:"Nazwa",address:"Adres",save:"Zapisz",cancel:"Anuluj",del:"Usuń",add:"Dodaj",edit:"Edytuj",remove:"Usuń"},
+  tr:{newtabTitle:"Yeni sekme",search:"Web'de ara",go:"Ara",widgets:"Widget'lar",close:"Kapat",reset:"Sıfırla",clock:"Saat",shortcuts:"Kısayollar",notes:"Notlar",weather:"Hava durumu",quote:"Alıntı",city:"Şehir",get:"Göster",weatherHint:"Open-Meteo'ya yalnızca şehir adı gönderilir.",quoteText:"Basit şeyler basit, karmaşık şeyler mümkün olmalı.",quoteAuthor:"Alan Kay",suggestions:"Öneriler",noSug:"Öneri yok",addShortcut:"Kısayol ekle",editShortcut:"Kısayolu düzenle",name:"Ad",address:"Adres",save:"Kaydet",cancel:"İptal",del:"Sil",add:"Ekle",edit:"Düzenle",remove:"Kaldır"},
+  zh:{newtabTitle:"新标签页",search:"搜索网络",go:"搜索",widgets:"小部件",close:"关闭",reset:"重置布局",clock:"时钟",shortcuts:"快捷方式",notes:"笔记",weather:"天气",quote:"名言",city:"城市",get:"显示",weatherHint:"仅在点击时向 Open-Meteo 发送城市名称。",quoteText:"简单的事应当简单，复杂的事应当可能。",quoteAuthor:"艾伦·凯",suggestions:"搜索建议",noSug:"无建议",addShortcut:"添加快捷方式",editShortcut:"编辑快捷方式",name:"名称",address:"地址",save:"保存",cancel:"取消",del:"删除",add:"添加",edit:"编辑",remove:"移除"},
+  ja:{newtabTitle:"新しいタブ",search:"ウェブを検索",go:"検索",widgets:"ウィジェット",close:"閉じる",reset:"リセット",clock:"時計",shortcuts:"ショートカット",notes:"メモ",weather:"天気",quote:"引用",city:"都市",get:"表示",weatherHint:"「表示」を押した時だけ都市名を Open-Meteo に送信します。",quoteText:"単純なことは単純に、複雑なことは可能に。",quoteAuthor:"アラン・ケイ",suggestions:"候補",noSug:"候補なし",addShortcut:"ショートカットを追加",editShortcut:"ショートカットを編集",name:"名前",address:"アドレス",save:"保存",cancel:"キャンセル",del:"削除",add:"追加",edit:"編集",remove:"削除"}
 };
-const lang = Object.prototype.hasOwnProperty.call(T, (navigator.language || "en").slice(0,2).toLowerCase()) ? navigator.language.slice(0,2).toLowerCase() : "en";
-const txt = T[lang] || T.en;
-document.documentElement.lang = lang;
+function normalizeLang(code){
+  const l = String(code || "").slice(0, 2).toLowerCase();
+  return Object.prototype.hasOwnProperty.call(T, l) ? l : "en";
+}
+function initialLang(){
+  try {
+    const saved = localStorage.getItem("plazm-lang");
+    if (saved && Object.prototype.hasOwnProperty.call(T, saved)) return saved;
+  } catch (e) {}
+  return normalizeLang(navigator.language || "en");
+}
+let lang = initialLang();
+let txt = T[lang] || T.en;
 const tr = (k) => txt[k] ?? T.en[k] ?? k;
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.title = tr("newtabTitle");
+  const gear = document.getElementById("gear");
+  if (gear) { gear.title = tr("widgets"); gear.setAttribute("aria-label", tr("widgets")); }
+  const pTitle = document.getElementById("panel-title"); if (pTitle) pTitle.textContent = tr("widgets");
+  const resetBtn = document.getElementById("reset-layout"); if (resetBtn) resetBtn.textContent = tr("reset");
+  const closeBtn = document.getElementById("close-panel"); if (closeBtn) closeBtn.textContent = tr("close");
+  const scTitle = document.getElementById("sc-title");
+  if (scTitle) scTitle.textContent = tr(scEditIndex >= 0 ? "editShortcut" : "addShortcut");
+  const scNameLbl = document.getElementById("sc-name-lbl"); if (scNameLbl) scNameLbl.textContent = tr("name");
+  const scUrlLbl = document.getElementById("sc-url-lbl"); if (scUrlLbl) scUrlLbl.textContent = tr("address");
+  const scCancel = document.getElementById("sc-cancel"); if (scCancel) scCancel.textContent = tr("cancel");
+  const scSaveEl = document.getElementById("sc-save"); if (scSaveEl) scSaveEl.textContent = tr("save");
+}
+function setLang(code){
+  const next = normalizeLang(code);
+  lang = next;
+  txt = T[lang] || T.en;
+  try { localStorage.setItem("plazm-lang", lang); } catch (e) {}
+  applyLang();
+}
+document.documentElement.lang = lang;
+document.title = tr("newtabTitle");
 
 const TAURI = window.__TAURI__ && window.__TAURI__.core;
 const invoke = TAURI ? TAURI.invoke : null;
@@ -466,11 +500,7 @@ const scName = document.getElementById("sc-name");
 const scUrl = document.getElementById("sc-url");
 const scSave = document.getElementById("sc-save");
 let scEditIndex = -1;
-document.getElementById("sc-title").textContent = tr("addShortcut");
-document.getElementById("sc-name-lbl").textContent = tr("name");
-document.getElementById("sc-url-lbl").textContent = tr("address");
-document.getElementById("sc-cancel").textContent = tr("cancel");
-scSave.textContent = tr("save");
+applyLang();
 function openShortcutEditor(index){
   scEditIndex = index;
   const s = index >= 0 ? state.shortcuts[index] : null;
@@ -566,10 +596,7 @@ function buildWeather(body){
 
 /* ---------- Panneau widgets ---------- */
 const panels = document.getElementById("panels");
-document.getElementById("gear").title = tr("widgets");
-document.getElementById("panel-title").textContent = tr("widgets");
-document.getElementById("reset-layout").textContent = tr("reset");
-document.getElementById("close-panel").textContent = tr("close");
+applyLang();
 function renderToggles(){
   const box = document.getElementById("widget-toggles");
   box.innerHTML = "";
@@ -601,11 +628,15 @@ window.addEventListener("resize", () => { for (const card of stage.querySelector
   if (invoke) {
     try {
       const [info, remote] = await Promise.all([invoke("bootstrap"), invoke("newtab_get")]);
-      if (info && info.settings) settings = Object.assign(settings, info.settings);
+      if (info && info.settings) {
+        settings = Object.assign(settings, info.settings);
+        if (settings.language) setLang(settings.language);
+      }
       if (remote && typeof remote === "object" && Object.keys(remote).length) saved = remote;
     } catch (e) {}
   }
   applyTheme();
+  applyLang();
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if ((settings.theme || "system") === "system") applyTheme(); });
   state = mergeState(saved);
   renderWidgets();
@@ -615,6 +646,18 @@ window.addEventListener("resize", () => { for (const card of stage.querySelector
         if (ev && ev.payload && typeof ev.payload === "object") {
           state = mergeState(ev.payload);
           renderWidgets();
+        }
+      });
+      window.__TAURI__.event.listen("settings:changed", (ev) => {
+        if (ev && ev.payload && typeof ev.payload === "object") {
+          const prevLang = lang;
+          settings = Object.assign(settings, ev.payload);
+          applyTheme();
+          if (settings.language) setLang(settings.language);
+          if (prevLang !== lang) {
+            renderWidgets();
+            if (panels.classList.contains("open")) renderToggles();
+          }
         }
       });
     }
