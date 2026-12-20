@@ -668,14 +668,12 @@ window.addEventListener("resize", () => { for (const card of stage.querySelector
       const [info, remote] = await Promise.all([invoke("bootstrap"), invoke("newtab_get")]);
       if (info && info.settings) {
         settings = Object.assign(settings, info.settings);
-        if (settings.language) setLang(settings.language);
       }
       if (remote && typeof remote === "object" && Object.keys(remote).length) saved = remote;
     } catch (e) {}
   }
   applyLang(settings.language);
   applyTheme();
-  applyLang();
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if ((settings.theme || "system") === "system") applyTheme(); });
   state = mergeState(saved);
   renderWidgets();
