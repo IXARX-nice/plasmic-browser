@@ -1,11 +1,11 @@
 {
-  "version": "0.2.2",
-  "notes": "Plazm Browser 0.2.2 : traduction complète et vérifiée des 11 langues (chrome, panneaux, toasts, erreurs backend, infobulles, placeholders) ; la page « Nouvel onglet » suit désormais la langue de l'application et se met à jour à chaud ; tests-portes i18n ajoutés.",
+  "version": "0.2.3",
+  "notes": "Plazm Browser 0.2.3 : refonte visuelle Material 3 / Google Workspace.",
   "pubDate": "2026-12-20",
   "windows": {
-    "url": "https://github.com/IXARX-nice/plasmic-browser/releases/download/v0.2.2/PlazmBrowser-0.2.2-setup.exe",
-    "sha256": "37a397c63e4d7669a5100fee7444208cdefcbf92c17b133cf048389d43d5b669",
-    "size": 2476777
+    "url": "https://github.com/IXARX-nice/plasmic-browser/releases/download/v0.3.0/PlazmBrowser-0.2.3-setup.exe",
+    "sha256": "ab982f134eebc7eeed67d27f3397008d7a02c61943250ee78bf2fbed4aa3e8b1",
+    "size": 2491724
   },
-  "signature": "d45dac1ec2ba29cee665df294a308ca147ffdd1593ab1986140bd6f7510bdac0c17435d22dd78bf6b663d82095f70be9a30bc06415749b3c73d4986055105e01"
+  "signature": "d63e9e505d134a3b8e1abfa6fc0ff4737b4a7785caaa5bb00f2dc7dabec805b0b7e01fdd7570d5f4e08056b3adcdc841d8697f49a967a15f96bf27c264b58f04"
 }
