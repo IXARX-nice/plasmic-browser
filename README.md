@@ -66,21 +66,27 @@ plasma**.
 - **Permissions par site** (caméra, micro, notifications, géolocalisation,
   presse-papiers, USB) : demande explicite, mémorisation, page de gestion dans les
   réglages, indicateur dans la barre d'outils.
-- **Refonte visuelle style Safari** : barre translucide, barre d'adresse en pilule
-  centrée, onglets compacts, animations douces, `prefers-reduced-motion`
-  (désactivable dans les réglages).
+- **Interface Material 3 / Google Workspace** : onglets et barre d'adresse en
+  pilules, pastille de sécurité, panneaux en feuilles arrondies, snackbar sombre,
+  animations douces et `prefers-reduced-motion` (désactivable dans les réglages).
 - **Sécurité** : schémas d'URL autorisés (http, https, file, about, tauri),
   aucune télémétrie, sortie de secours si le lancement échoue.
 
 ## Captures
 
+Interface Material 3 / Google Workspace (thème clair, français).
+
 | Assistant de premier démarrage (français par défaut) | Choix parmi 15 thèmes |
 |---|---|
 | ![Onboarding](docs/onboarding.png) | ![Thèmes](docs/themes.png) |
 
-| Page « Nouvel onglet » | Fenêtre maximisée (thème Sombre, français) |
+| Fenêtre avec barre d'outils et page « Nouvel onglet » | Page « Nouvel onglet » (cartes et widgets) |
 |---|---|
-| ![Nouvel onglet](docs/newtab.png) | ![Maximisé](docs/maximized.png) |
+| ![Fenêtre](docs/workspace.png) | ![Nouvel onglet](docs/newtab.png) |
+
+| Réglages (apparence, langue, moteur de recherche) | Fenêtre maximisée sur une page |
+|---|---|
+| ![Réglages](docs/prefs.png) | ![Maximisé](docs/maximized.png) |
 
 ## Architecture
 
