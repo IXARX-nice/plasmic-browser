@@ -104,6 +104,9 @@ la webview chrome ne peut pas s'afficher au-dessus de la webview de contenu.
   pas le blur) : prévoir un hit-test / hook sur l'activation de la fenêtre principale.
 - Le focus et le cycle de vie des popups restent à tester sérieusement en Phase 1.
 - Le chrome doit exposer les ancres (rectangles) au backend.
+- Implémentation Phase 1 : le menu ⋯, les réglages, les téléchargements et leur
+  acceptation utilisent la fenêtre native overlay ; le chrome principal reste à
+  92 px et la page de contenu reste visible.
 
 ---
 

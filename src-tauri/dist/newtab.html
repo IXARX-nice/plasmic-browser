@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Plazm Browser</title>
+<link rel="icon" type="image/png" href="plazm-logo.png">
 <style>
 :root{
   --font:"Plus Jakarta Sans","Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;
@@ -46,11 +47,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .topbar{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px 68px 6px;max-width:1180px;margin:0 auto;position:relative;height:64px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;letter-spacing:-.01em}
 .orb{
-  width:28px;height:28px;border-radius:9px;position:relative;flex:none;
-  background:conic-gradient(from 210deg,#4285F4,#34A853,#FBBC05,#EA4335,#4285F4);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);
+  width:28px;height:28px;border-radius:9px;flex:none;object-fit:cover;display:block;
 }
-.orb::after{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--bg)}
 #gear{
   position:absolute;right:18px;top:14px;width:40px;height:40px;border-radius:var(--pill);
   border:0;background:transparent;color:var(--dim);
@@ -157,7 +155,7 @@ a.tile:hover,button.tile:hover{background:var(--hover)}
 </head>
 <body>
 <div class="topbar">
-  <div class="brand"><div class="orb"></div><span>Plazm Browser</span></div>
+  <div class="brand"><img class="orb" src="plazm-logo.png" alt=""><span>Plazm Browser</span></div>
   <button id="gear" title=""><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08A1.7 1.7 0 0 0 10 2.99V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08c.24.6.82 1 1.47 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03z"/></svg></button>
 </div>
 <div id="stage"></div>

@@ -22,7 +22,8 @@ use tauri::webview::{
     NewWindowResponse, PageLoadEvent, PermissionKind, PermissionResponse, WebviewBuilder,
 };
 use tauri::{
-    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Url, WebviewUrl, Window, WindowEvent,
+    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Url, WebviewUrl, WebviewWindow,
+    Window, WindowEvent,
 };
 
 /// Hauteur logique du chrome : barre d'onglets + barre d'outils.
@@ -1471,6 +1472,88 @@ async fn core_panel(app: &AppHandle, open: bool) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+async fn popup_show(
+    app: AppHandle,
+    kind: String,
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    id: Option<u32>,
+) -> Result<(), String> {
+    if !matches!(
+        kind.as_str(),
+        "menu"
+            | "settings"
+            | "downloads"
+            | "download-request"
+            | "history"
+            | "bookmarks"
+            | "updates"
+            | "about"
+    ) {
+        return Err("type de popup invalide".to_string());
+    }
+    core_panel(&app, false).await?;
+    let window = app.get_window("main").ok_or("fenêtre principale absente")?;
+    let origin = window.inner_position().map_err(|e| e.to_string())?;
+    let scale = window.scale_factor().map_err(|e| e.to_string())?;
+    let (main_w, main_h) = logical_size(&window)?;
+    let width = w.max(280.0).min(main_w.max(280.0));
+    let height = h.max(160.0).min(main_h.max(160.0));
+    let origin_x = origin.x as f64 / scale;
+    let origin_y = origin.y as f64 / scale;
+    let abs_x = (origin_x + x).clamp(origin_x, (origin_x + main_w - width).max(origin_x));
+    let abs_y = (origin_y + y).clamp(origin_y, (origin_y + main_h - height).max(origin_y));
+
+    if let Some(overlay) = app.get_webview_window("overlay") {
+        overlay
+            .set_position(LogicalPosition::new(abs_x, abs_y))
+            .map_err(|e| e.to_string())?;
+        overlay
+            .set_size(LogicalSize::new(width, height))
+            .map_err(|e| e.to_string())?;
+        overlay.show().map_err(|e| e.to_string())?;
+        overlay.set_always_on_top(true).map_err(|e| e.to_string())?;
+        overlay.set_focus().map_err(|e| e.to_string())?;
+        let _ = app.emit("popup:show", serde_json::json!({ "kind": kind, "id": id }));
+        return Ok(());
+    }
+
+    let path = match id {
+        Some(id) => format!("index.html?popup={}&id={}", kind, id),
+        None => format!("index.html?popup={}", kind),
+    };
+    let overlay: WebviewWindow =
+        tauri::WebviewWindowBuilder::new(&app, "overlay", WebviewUrl::App(path.into()))
+            .title("Plazm Browser")
+            .inner_size(width, height)
+            .position(abs_x, abs_y)
+            .decorations(false)
+            .resizable(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .shadow(false)
+            .transparent(true)
+            .focused(false)
+            .visible(false)
+            .build()
+            .map_err(|e| format!("overlay : {e}"))?;
+    overlay.show().map_err(|e| e.to_string())?;
+    overlay.set_always_on_top(true).map_err(|e| e.to_string())?;
+    overlay.set_focus().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+async fn popup_hide(app: AppHandle) -> Result<(), String> {
+    if let Some(overlay) = app.get_webview_window("overlay") {
+        overlay.hide().map_err(|e| e.to_string())?;
+    }
+    core_panel(&app, false).await
+}
+
 async fn core_set_fullscreen(app: &AppHandle, on: bool) -> Result<bool, String> {
     let window = app.get_window("main").ok_or("fenêtre principale absente")?;
     {
@@ -2361,6 +2444,8 @@ fn main() {
             go_forward,
             reload,
             set_panel,
+            popup_show,
+            popup_hide,
             focus_chrome,
             zoom_in,
             zoom_out,
@@ -2785,6 +2870,73 @@ mod tests {
         for (lang, keys) in langs {
             assert_eq!(keys, en, "{name} : clés différentes pour {lang}");
         }
+    }
+
+    #[test]
+    fn tab_bar_overflow_keeps_every_tab_reachable() {
+        let src = include_str!("../dist/index.html");
+        let tabs_rule = src
+            .split("#tabs{")
+            .nth(1)
+            .and_then(|tail| tail.split('}').next())
+            .expect("règle #tabs");
+        for expected in [
+            "overflow-x:auto",
+            "flex:1",
+            "min-width:0",
+            "overscroll-behavior-x:contain",
+        ] {
+            assert!(
+                tabs_rule.contains(expected),
+                "règle #tabs : {expected} absent"
+            );
+        }
+        let tab_rule = src
+            .split(".tab{")
+            .nth(1)
+            .and_then(|tail| tail.split('}').next())
+            .expect("règle .tab");
+        assert!(tab_rule.contains("min-width:72px"));
+        assert!(tab_rule.contains("flex:1 1 160px"));
+        assert!(src.contains(".tab .ttl{flex:1;min-width:0;"));
+        assert!(src.contains("requestAnimationFrame(revealActiveTab)"));
+        assert!(src.contains("$(\"#tabs\").addEventListener(\"wheel\""));
+        assert!(src.contains("el.scrollLeft += delta"));
+        let tabbar = src
+            .split("<div id=\"tabbar\">")
+            .nth(1)
+            .and_then(|tail| tail.split("<div id=\"toolbar\">").next())
+            .expect("bloc #tabbar");
+        assert!(!tabbar.contains("class=\"grow\""));
+        assert!(tabbar.contains("id=\"btn-newtab\""));
+    }
+
+    #[test]
+    fn native_popup_branding_and_download_indicators() {
+        let src = include_str!("../dist/index.html");
+        for expected in [
+            "const POPUP_MODE = POPUP_PARAMS.has(\"popup\")",
+            "async function showNativePopup(kind)",
+            "async function openPopupPanel(kind, id)",
+            "if (await openPanel(\"menu\")) return;",
+            "if (await openPanel(\"settings\")) return;",
+            "if (await openPanel(\"downloads\")) return;",
+            "if (await openPanel(\"download-request\")) return;",
+            "#btn-downloads.downloading::before",
+            "syncDownloadButton()",
+            "<img class=\"logo-mark\" src=\"plazm-logo.png\"",
+            "<link rel=\"icon\" type=\"image/png\" href=\"plazm-logo.png\">",
+        ] {
+            assert!(src.contains(expected), "invariant absent : {expected}");
+        }
+        let newtab = include_str!("../dist/newtab.html");
+        assert!(newtab.contains("<img class=\"orb\" src=\"plazm-logo.png\""));
+        let capabilities = include_str!("../capabilities/default.json");
+        assert!(capabilities.contains("\"overlay\""));
+        let rust = include_str!("main.rs");
+        assert!(rust.contains("async fn popup_show("));
+        assert!(rust.contains("async fn popup_hide("));
+        assert!(rust.contains("WebviewWindowBuilder::new(&app, \"overlay\""));
     }
 
     #[test]

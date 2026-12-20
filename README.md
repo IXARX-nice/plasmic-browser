@@ -50,10 +50,10 @@ plasma**.
   titre seule.
 - **Liens externes** (`target="_blank"`, `window.open`) : nouvel onglet **adjacent**
   à l'onglet courant (style Safari), sans fermer la page d'origine.
-- **Téléchargements** : acceptation explicite (« Accepter / Refuser ») avant toute
-  écriture disque, option « Télécharger sans demander », règles par domaine ou
-  extension, noms de fichiers assainis, anti-collisions, panneau Téléchargements
-  (Ctrl+J).
+- **Téléchargements** : popup superposée avec anneau rouge de progression et
+  acceptation explicite (« Accepter / Refuser ») avant toute écriture disque,
+  option « Télécharger sans demander », règles par domaine ou extension, noms de
+  fichiers assainis, anti-collisions, panneau Téléchargements (Ctrl+J).
 - **Page « Nouvel onglet » personnalisable** : widgets en grille libre (recherche,
   horloge, raccourcis, notes, météo opt-in, citation) déplaçables et
   redimensionnables, disposition persistée, ou URL personnalisée. Raccourcis
@@ -96,9 +96,9 @@ Interface Material 3 / Google Workspace (thème clair, français).
   aucun accès IPC (Tauri refuse l'IPC distant).
 - Toute création de webview passe par une commande `async` (invariant WebView2).
 - La géométrie est calculée en Rust (`relayout()`), jamais par le DOM.
-- Les panneaux (menu, historique, favoris, réglages, mises à jour, à propos) et
-  les suggestions s'affichent dans le chrome étendu à toute la fenêtre, le contenu
-  étant masqué le temps du panneau.
+- Le menu ⋯, les réglages, les téléchargements et leur acceptation utilisent une
+  fenêtre popup native superposée : la page reste visible. Les autres panneaux et
+  les suggestions conservent le chrome étendu.
 - Tauri `=2.13.0` épinglé, API `unstable` isolée dans `src-tauri/src/main.rs`.
 
 ## Prérequis de développement

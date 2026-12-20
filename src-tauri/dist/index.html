@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Plazm Browser</title>
+<link rel="icon" type="image/png" href="plazm-logo.png">
 <style>
 :root{
   --font:"Plus Jakarta Sans","Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;
@@ -156,13 +157,13 @@ svg{display:block;flex:none}
 #shell{height:100%;display:flex;flex-direction:column;background:var(--bg);transition:opacity .2s}
 body.onb #shell{opacity:0;pointer-events:none}
 #tabbar{height:40px;display:flex;align-items:center;gap:4px;padding:6px 12px 2px}
-#tabs{display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;flex:1;align-items:center}
+#tabs{display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;flex:1;min-width:0;align-items:center;overscroll-behavior-x:contain}
 #tabs::-webkit-scrollbar{display:none}
-#tabbar .icon-btn{margin-left:2px}
+#tabbar .icon-btn{margin-left:2px;flex:none}
 .tab{
-  height:32px;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;
+  height:32px;display:flex;align-items:center;gap:6px;padding:0 6px 0 10px;
   border:0;border-radius:var(--pill);background:transparent;color:var(--dim);
-  min-width:104px;max-width:210px;flex:1 1 160px;
+  min-width:72px;max-width:210px;flex:1 1 160px;
   white-space:nowrap;overflow:hidden;position:relative;font-size:12.5px;
   transition:background .15s,color .15s,box-shadow .15s;
 }
@@ -175,7 +176,7 @@ body.onb #shell{opacity:0;pointer-events:none}
   width:16px;height:16px;border-radius:4px;flex:none;display:grid;place-items:center;
   font-size:9px;font-weight:700;color:#fff;text-transform:uppercase;
 }
-.tab .ttl{flex:1;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+.tab .ttl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
 .tab .x{
   width:20px;height:20px;border:0;border-radius:var(--pill);background:transparent;color:var(--dim);
   display:grid;place-items:center;font-size:15px;line-height:1;flex:none;opacity:0;
@@ -189,12 +190,8 @@ body.onb #shell{opacity:0;pointer-events:none}
 
 .brand{display:flex;align-items:center;gap:8px;padding:2px 6px 2px 2px;border-radius:var(--pill);flex:none;margin-right:2px}
 .logo-mark{
-  width:26px;height:26px;border-radius:9px;flex:none;
-  background:conic-gradient(from 210deg,#4285F4,#34A853,#FBBC05,#EA4335,#4285F4);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);
-  position:relative;
+  width:26px;height:26px;border-radius:9px;flex:none;object-fit:cover;display:block;
 }
-.logo-mark::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--bg)}
 .brand-name{font-size:13.5px;font-weight:600;color:var(--fg);letter-spacing:-.01em}
 
 .icon-btn{
@@ -209,6 +206,14 @@ body.onb #shell{opacity:0;pointer-events:none}
   content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;
   background:var(--err-fg);box-shadow:0 0 0 2px var(--bg);
 }
+#btn-downloads.downloading{color:#EA4335}
+#btn-downloads.downloading::before{
+  content:"";position:absolute;inset:-4px;border:2px solid transparent;border-radius:50%;
+  border-top-color:#EA4335;border-right-color:#EA4335;pointer-events:none;
+  animation:download-spin .8s linear infinite;
+}
+#btn-downloads.downloading::after{display:none}
+@keyframes download-spin{to{transform:rotate(360deg)}}
 #omnibox{
   flex:1;display:flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 16px;
   background:var(--field);border:1px solid transparent;border-radius:var(--pill);
@@ -388,6 +393,17 @@ body.onb #shell{opacity:0;pointer-events:none}
 .upd-state{font-size:13.5px;padding:12px 0}
 .upd-state.err{color:var(--err-fg)}
 
+/* ---------- Fenêtre popup native (même HTML/JS, sans masquer le contenu) ---------- */
+body.popup-mode{background:transparent}
+body.popup-mode #shell,body.popup-mode #toast{display:none}
+body.popup-mode #overlay{position:fixed;inset:0;top:0;display:block;background:transparent}
+body.popup-mode #overlay[hidden]{display:none}
+body.popup-mode #overlay .scrim{display:none}
+body.popup-mode .sheet{margin:8px;width:calc(100% - 16px);max-width:none;max-height:calc(100vh - 16px)}
+body.popup-mode .sheet-head{padding:16px 16px 4px}
+body.popup-mode .sheet-body{padding:4px 16px 12px}
+body.popup-mode .sheet-foot{padding:8px 16px 16px}
+
 /* ---------- Onboarding : carte centrée M3 ---------- */
 #overlay.onboarding{overflow:auto;align-items:flex-start}
 .onb-wrap{
@@ -510,17 +526,17 @@ body[data-tab-mode="title"] .tab .fav{display:none}
 </style>
 </head>
 <body>
+<script>if (new URLSearchParams(location.search).has("popup")) document.body.classList.add("popup-mode");</script>
 <div id="shell">
   <div id="tabbar">
     <div id="tabs" role="tablist"></div>
     <button id="btn-newtab" class="icon-btn" title="" aria-label="">
       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     </button>
-    <div class="grow"></div>
   </div>
   <div id="toolbar">
     <div class="brand" id="brand" title="">
-      <span class="logo-mark" aria-hidden="true"></span>
+      <img class="logo-mark" src="plazm-logo.png" alt="" aria-hidden="true">
       <span class="brand-name">Plazm</span>
     </div>
     <div class="cluster left">
@@ -1649,6 +1665,9 @@ ja:{
 };
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
+const POPUP_PARAMS = new URLSearchParams(location.search);
+const POPUP_MODE = POPUP_PARAMS.has("popup");
+const NATIVE_PANELS = new Set(["menu", "settings", "downloads", "download-request"]);
 
 const $ = (sel) => document.querySelector(sel);
 const overlay = $("#overlay");
@@ -1862,7 +1881,24 @@ function renderTabs(){
     });
     el.append(btn);
   }
+  requestAnimationFrame(revealActiveTab);
 }
+function revealActiveTab(){
+  const el = $("#tabs");
+  const active = el ? el.querySelector(".tab.active") : null;
+  if (!el || !active) return;
+  const box = el.getBoundingClientRect();
+  const rect = active.getBoundingClientRect();
+  if (rect.left < box.left) el.scrollLeft -= box.left - rect.left;
+  else if (rect.right > box.right) el.scrollLeft += rect.right - box.right;
+}
+$("#tabs").addEventListener("wheel", (ev) => {
+  const el = $("#tabs");
+  if (!el || el.scrollWidth <= el.clientWidth || Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;
+  ev.preventDefault();
+  const delta = ev.deltaMode === 1 ? ev.deltaY * 16 : ev.deltaY;
+  el.scrollLeft += delta;
+}, { passive: false });
 function syncChrome(){
   const tab = S.tabs.find((item) => item.active) || S.tabs.find((item) => item.id === S.activeId) || null;
   S.activeId = tab ? tab.id : null;
@@ -1893,11 +1929,18 @@ function syncChrome(){
     const active = !!origin && S.permissions.some((p) => p.origin === origin && p.decision === "allow" && sensitive.has(p.kind));
     permInd.classList.toggle("show", active);
   }
-  const dlBtn = $("#btn-downloads");
-  if (dlBtn) dlBtn.classList.toggle("dot", S.downloads.some((d) => d.state === "pending"));
+  syncDownloadButton();
 }
 
 /* ---------- Téléchargements (acceptation explicite) ---------- */
+function syncDownloadButton(){
+  const dlBtn = $("#btn-downloads");
+  if (!dlBtn) return;
+  const downloading = S.downloads.some((d) => d.state === "downloading");
+  const pending = S.downloads.some((d) => d.state === "pending");
+  dlBtn.classList.toggle("downloading", downloading);
+  dlBtn.classList.toggle("dot", pending && !downloading);
+}
 function dlStateLabel(state){
   return t("downloads." + state) || state;
 }
@@ -1939,7 +1982,7 @@ async function refuseDownload(id){
   if (S.overlay === "downloads") openDownloads();
 }
 async function openDownloads(){
-  await openPanel("downloads");
+  if (await openPanel("downloads")) return;
   try { S.downloads = await invoke("downloads_list"); } catch (e) {}
   const body = '<div id="dl-list"></div>';
   showSheet(t("downloads.title"), body);
@@ -1949,13 +1992,8 @@ async function showDownloadPrompt(id){
   S.downloads = await invoke("downloads_list").catch(() => S.downloads);
   const item = S.downloads.find((d) => d.id === id);
   if (!item) return;
-  if (S.overlay && S.overlay !== "download-request" && S.overlay !== "suggest") {
-    // Un panneau est déjà ouvert : on garde la demande en attente dans Téléchargements.
-    toast(t("downloads.requested"));
-    return;
-  }
   S.dlPrompt = id;
-  await openPanel("download-request");
+  if (await openPanel("download-request")) return;
   const body =
     '<p style="margin:6px 0 10px;font-weight:600">' + esc(t("downloads.requested")) + '</p>' +
     '<div class="line"><span>' + esc(t("downloads.file")) + '</span><span class="v">' + esc(item.filename) + '</span></div>' +
@@ -1981,8 +2019,7 @@ function applyDownloadsUpdate(list){
     const item = S.downloads.find((d) => d.id === S.dlPrompt);
     if (!item || item.state !== "pending") closeOverlay();
   }
-  const dlBtn = $("#btn-downloads");
-  if (dlBtn) dlBtn.classList.toggle("dot", S.downloads.some((d) => d.state === "pending"));
+  syncDownloadButton();
 }
 let toastTimer = 0;
 function toast(message){
@@ -2007,21 +2044,68 @@ function hideOverlay(){
   sheetEl.className = "sheet";
   document.body.classList.remove("onb");
   syncChrome();
+  if (POPUP_MODE) invoke("popup_hide").catch(() => {});
 }
 async function closeOverlay(){
   if (!S.overlay) return;
   hideOverlay();
-  try { await invoke("set_panel", { open: false }); } catch (e) {}
+  if (!POPUP_MODE) {
+    try { await invoke("set_panel", { open: false }); } catch (e) {}
+  }
+}
+async function showNativePopup(kind){
+  if (S.overlay) {
+    hideOverlay();
+    try { await invoke("set_panel", { open: false }); } catch (e) {}
+  }
+  const anchorSel = kind === "settings" ? "#btn-profile" : kind === "menu" ? "#btn-menu" : "#btn-downloads";
+  const anchor = $(anchorSel);
+  const rect = anchor ? anchor.getBoundingClientRect() : { left: 0, right: 0, bottom: 92 };
+  const sizes = {
+    menu: { w: 340, h: 400 },
+    settings: { w: 600, h: 620 },
+    downloads: { w: 440, h: 400 },
+    "download-request": { w: 440, h: 280 }
+  };
+  const size = sizes[kind] || sizes.menu;
+  const x = Math.max(0, Math.min(rect.right - size.w, window.innerWidth - size.w));
+  const y = rect.bottom + 6;
+  const id = kind === "download-request" ? S.dlPrompt : null;
+  try { await invoke("popup_show", { kind, x, y, w: size.w, h: size.h, id }); }
+  catch (e) { toast(errorText(e)); }
+}
+async function openPopupPanel(kind, id){
+  if (!kind) return;
+  if (kind === "download-request") {
+    S.dlPrompt = id;
+    await showDownloadPrompt(id);
+    return;
+  }
+  const openers = {
+    menu: openMenu,
+    settings: openSettings,
+    downloads: openDownloads,
+    history: openHistory,
+    bookmarks: openBookmarks,
+    updates: openUpdates,
+    about: openAbout
+  };
+  if (openers[kind]) await openers[kind]();
 }
 async function openPanel(kind){
+  if (!POPUP_MODE && NATIVE_PANELS.has(kind)) {
+    await showNativePopup(kind);
+    return true;
+  }
   const wasOpen = !!S.overlay;
   S.overlay = kind;
   document.body.classList.remove("onb");
   overlay.hidden = false;
   overlay.className = "overlay";
-  if (!wasOpen) {
+  if (!wasOpen && !POPUP_MODE) {
     try { await invoke("set_panel", { open: true }); } catch (e) {}
   }
+  return false;
 }
 function showSheet(title, body, cls){
   sheetEl.className = "sheet" + (cls ? " " + cls : "");
@@ -2103,7 +2187,7 @@ async function navigateTo(text){
 
 /* ---------- Menu ---------- */
 async function openMenu(){
-  await openPanel("menu");
+  if (await openPanel("menu")) return;
   const item = (act, ic, key, kbd) =>
     '<button data-act="' + act + '">' + icon(ic) + '<span>' + esc(t(key)) + '</span>' + (kbd ? '<kbd>' + kbd + '</kbd>' : '') + '</button>';
   const tab = activeTab();
@@ -2239,7 +2323,7 @@ function options(list, selected){
   ).join("");
 }
 async function openSettings(){
-  await openPanel("settings");
+  if (await openPanel("settings")) return;
   try { S.permissions = await invoke("permissions_list"); } catch (e) {}
   try { S.downloadRules = await invoke("download_rules_list"); } catch (e) {}
   renderSettings();
@@ -2496,7 +2580,7 @@ function renderOnboarding(){
   sheetEl.innerHTML =
     '<div class="onb-card">' +
       '<div class="onb-head">' +
-        '<div class="onb-brand"><span class="logo-mark" aria-hidden="true"></span><span class="onb-brand-name">Plazm Browser</span></div>' +
+        '<div class="onb-brand"><img class="logo-mark" src="plazm-logo.png" alt="" aria-hidden="true"><span class="onb-brand-name">Plazm Browser</span></div>' +
         '<span class="onb-badge">v' + esc(S.version) + '</span>' +
       '</div>' +
       '<div class="onb-progress" role="progressbar" aria-valuemin="1" aria-valuemax="3" aria-valuenow="' + (step + 1) + '"><i style="width:' + pct + '%"></i></div>' +
@@ -2631,6 +2715,7 @@ document.addEventListener("mousedown", (ev) => {
 });
 
 window.addEventListener("keydown", (ev) => {
+  if (POPUP_MODE) return;
   const ctrl = ev.ctrlKey || ev.metaKey;
   const key = (ev.key || "").toLowerCase();
   if (ev.key === "Escape") {
@@ -2709,9 +2794,45 @@ window.addEventListener("keydown", (ev) => {
     const info = await invoke("bootstrap");
     S.settings = info.settings;
     S.version = info.version;
+    S.tabs = info.tabs || [];
     if (!S.settings.language) S.settings.language = detectLang();
+    if (POPUP_MODE) document.body.classList.add("popup-mode");
     applyTheme();
     applyLang();
+
+    if (POPUP_MODE) {
+      try { S.downloads = await invoke("downloads_list"); } catch (e) {}
+      try { S.permissions = await invoke("permissions_list"); } catch (e) {}
+      try { S.downloadRules = await invoke("download_rules_list"); } catch (e) {}
+      await listen("popup:show", async (ev) => {
+        const p = ev.payload || {};
+        await openPopupPanel(p.kind, p.id);
+      });
+      await listen("settings:changed", (ev) => {
+        S.settings = ev.payload;
+        applyTheme();
+        applyLang();
+      });
+      await listen("downloads:updated", (ev) => applyDownloadsUpdate(ev.payload));
+      await listen("download:progress", (ev) => {
+        const p = ev.payload || {};
+        const item = S.downloads.find((d) => d.id === p.id);
+        if (item) { item.bytes = p.bytes || item.bytes; item.total = p.total || item.total; }
+        syncDownloadButton();
+        if (S.overlay === "downloads") {
+          const box = sheetEl.querySelector("#dl-list");
+          if (box) renderDownloadsInto(box, false);
+        }
+      });
+      let popupReady = false;
+      window.addEventListener("blur", () => { if (popupReady && S.overlay) hideOverlay(); });
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape" && S.overlay) { ev.preventDefault(); hideOverlay(); }
+      });
+      await openPopupPanel(POPUP_PARAMS.get("popup"), Number(POPUP_PARAMS.get("id")) || null);
+      popupReady = true;
+      return;
+    }
 
     try {
       const list = await invoke("bookmarks_list");
@@ -2749,6 +2870,7 @@ window.addEventListener("keydown", (ev) => {
       const p = ev.payload || {};
       const item = S.downloads.find((d) => d.id === p.id);
       if (item) { item.bytes = p.bytes || item.bytes; item.total = p.total || item.total; }
+      syncDownloadButton();
       if (S.overlay === "downloads") {
         const box = sheetEl.querySelector("#dl-list");
         if (box) renderDownloadsInto(box, false);

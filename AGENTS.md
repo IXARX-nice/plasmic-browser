@@ -97,10 +97,12 @@ Ne jamais marquer une tâche terminée sans preuve (test, mesure, capture).
 │  ├─ src/store.rs           réglages, historique, favoris (JSON atomique, futur SQLite)
 │  ├─ src/ota.rs             manifeste signé Ed25519, comparaison de versions, téléchargement SHA-256, install
 │  ├─ examples/sign_manifest.rs  outil local keygen/sign/verify des manifestes (clé privée hors dépôt)
-│  ├─ dist/index.html        chrome : onglets, omnibox, panneaux, 15 thèmes, 11 langues, onboarding
+│  ├─ dist/index.html        chrome + mode popup native, onglets, panneaux, 15 thèmes, 11 langues
 │  ├─ dist/newtab.html       page « nouvel onglet » locale (recherche + raccourcis)
-│  ├─ capabilities/default.json  core:default pour la fenêtre main (événements)
-│  ├─ icons/icon.ico
+│  ├─ dist/plazm-logo.png    logo local du chrome et de la page nouvel onglet
+│  ├─ capabilities/default.json  core:default pour les fenêtres main et overlay
+│  ├─ icons/icon.ico         icône Windows générée depuis le logo fourni
+│  ├─ icons/plazm-logo-square.png  source carrée de l’icône
 │  ├─ Cargo.toml / Cargo.lock
 │  └─ tauri.conf.json        NSIS, CSP locale, withGlobalTauri
 ├─ updates/latest.json       manifeste OTA signé (Ed25519) publié sur la branche main
@@ -148,7 +150,8 @@ Ces règles ne se négocient pas sans un ADR qui les remplace.
    modèle Rust d'onglets), jamais du DOM. Le chrome envoie des rectangles, Rust
    applique `set_bounds`.
 8. **Pas de menu déroulant HTML qui déborde du chrome.** Menus natifs ou popup
-   dédiée (ADR-005).
+   dédiée (ADR-005). Le menu ⋯, les réglages, les téléchargements et leur
+   acceptation utilisent la fenêtre native overlay et ne masquent pas le contenu.
 9. **Toute écriture SQLite est transactionnelle et versionnée** (migrations
    numérotées, jamais de modification destructive sans sauvegarde).
 10. **Aucune télémétrie, aucun appel réseau non déclenché par l'utilisateur.**
@@ -296,7 +299,8 @@ flatpak-builder --user --install --force-clean build-dir packaging/flatpak/com.p
 | Mesure mémoire par nom de process | chiffres faux (SearchHost, widgets) | partir du PID, descendre l'arbre (`measure.ps1`) |
 | Working set comme métrique de porte | pages partagées comptées N fois (+40 %) | décider sur les octets privés / PSS |
 | `CopyFromScreen` sur fenêtre en arrière-plan | capture d'une autre application | `PrintWindow(PW_RENDERFULLCONTENT)` |
-| Overlay créé à la demande | latence et z-order instable | pré-créer au démarrage, `show` + topmost |
+| Overlay créé à la demande | latence et z-order instable | créer dans une commande async, `show` + `set_always_on_top(true)` après `show` |
+| Panneau HTML dans le chrome seul | Le contenu est masqué ou la popup est clippée | Utiliser la fenêtre native overlay pour menu, réglages, téléchargements et acceptation |
 | `newtab.html` lit `navigator.language` | la page reste dans la langue du système alors que le chrome est traduit | lire `settings.language` (bootstrap + `settings:changed`), repli `navigator.language` au premier lancement |
 | Vérifier sa fenêtre avec `SetForegroundWindow` | échoue silencieusement, tests à l'aveugle | topmost temporaire, `ShowWindow(SW_MINIMIZE)` des autres |
 | Chrome non redimensionné à la maximisation | contenu décalé / barre figée en haut | `relayout()` sur `Resized` + `ScaleFactorChanged` (chrome + contenu actif) |
@@ -306,6 +310,7 @@ flatpak-builder --user --install --force-clean build-dir packaging/flatpak/com.p
 | `withGlobalTauri: true` | `window.__TAURI__` présent dans le HTML local | acceptable pour le chrome et `newtab.html` (code local) ; ne jamais charger de page distante dans le chrome |
 | OTA vérifiée par SHA-256 seul | manifeste compromis = exécution arbitraire | signature Ed25519 du manifeste (clé privée hors dépôt, clé publique dans `ota.rs`, invariant §4.13), vérifiée avant comparaison de version ; Authenticode + signature de code en Phase 4 |
 | `newtab.html` figé sur `navigator.language` / chaînes codées en dur | page nouvel onglet, thèmes, boîte de téléchargement, dates ou toasts permissions non traduits quand l'utilisateur change de langue (ex. russe) | toujours lire `settings.language` + écouter `settings:changed`, bannir toute chaîne visible hors `I18N`/`I18N_EXTRA`/`T`, passer la locale à `toLocaleString`, traduire `p.kind` via `t("perm." + p.kind)` (invariant §4.14) |
+| `Espace flexible dans #tabbar` / `#tabs` sans `min-width:0` | Le bouton `+` est poussé hors de la fenêtre et les onglets débordent | Retirer le spacer, définir `min-width:0` sur `#tabs`, tester le débordement avec `revealActiveTab` et `wheel` |
 
 ---
 
@@ -324,6 +329,9 @@ flatpak-builder --user --install --force-clean build-dir packaging/flatpak/com.p
   commande partagée ; seule la clé publique vit dans `ota.rs`.
 - Toute dépendance ajoutée est justifiée (taille, licence, maintenance) dans l'ADR
   ou le journal.
+- Ne jamais inscrire de token GitHub, mot de passe, clé privée ou autre secret
+  dans `AGENTS.md`, le code, les commits ou les commandes partagées. Utiliser
+  une variable d'environnement (`GH_TOKEN`) et révoquer tout secret exposé.
 
 ---
 
@@ -361,3 +369,7 @@ flatpak-builder --user --install --force-clean build-dir packaging/flatpak/com.p
 | 2026-12-20 | **Release v0.2.2** : traduction complète et vérifiée des 11 langues (chrome, panneaux, toasts, erreurs backend via `errorText()`, infobulles, placeholders) ; correction d'un encodage `?` dans les nouvelles clés non-ASCII ; page « Nouvel onglet » pilotée par `settings.language` avec mise à jour à chaud via `settings:changed` ; tests-portes `i18n_index_covers_every_language_and_used_key` et `i18n_newtab_covers_every_language_and_used_key` ; règles i18n ajoutées dans `AGENTS.md` (§5, §7, §8, §10) ; bump 0.2.2, installateur NSIS `PlazmBrowser-0.2.2-setup.exe` (2 440 325 o, SHA-256 `c0b0c999…e3ee27`), `updates/latest.json` signé Ed25519 (`verify` → « Signature valide pour la version 0.2.2 »), install `/S` + lancement vérifiés (DisplayVersion 0.2.2, exe 8 684 544 o) | `src-tauri/dist/{index.html,newtab.html}`, `src-tauri/src/main.rs`, `src-tauri/{Cargo.toml,Cargo.lock,tauri.conf.json}`, `updates/latest.json`, `README.md`, `AGENTS.md`, `docs/{PLAN,DECISIONS}.md` | `cargo fmt --all --check` ; `cargo clippy --offline --all-targets -- -D warnings` ; `cargo test --offline` (**35 tests**, +2 tests-portes i18n) ; script UTF-8 `check_i18n.py` (0 problème, 0 `U+FFFD`) ; `scan_hardcoded.py` (0 chaîne suspecte en dur) ; CDP WebView2 en `ru` (chrome + nouvel onglet + `errorText` en cyrillique vérifié par points de code) ; `cargo tauri build --bundles nsis` (2,33 Mio) ; `sign_manifest sign/verify` ; install `/S` + lancement OK | binaire 8,68 Mo ; pas de changement de perf attendu |
 | 2026-12-20 | **Refonte visuelle Material 3 / Google Workspace** (ADR-016) : système de design tokens complet (clair/sombre + 13 thèmes conservés), chrome façon top app bar (onglets pilule 40 px, barre d'outils 52 px, marque Plazm, omnibox pilule, pastille de sécurité verte/ambre, avatar profil, snackbar `#303030`), feuilles/panneaux radius 28 (menu ⋯ 420 px), listes/suggestions/chips/badges/formulaires outlined, onboarding en carte 560 px avec barre de progression, textes d'aide (`onb.step`, `onb.langHelp`, `onb.searchHelp`, `onb.privacy`) dans les 11 langues, page « Nouvel onglet » en cartes radius 24 (recherche pilule, widgets, panneaux, modale raccourci, scrollbars discrètes) ; portage des correctifs i18n/A11y d'`origin/main` (`uiLocale`, `aria-label`, `downloads.file`, `suggest.empty`) ; `updates/latest.json` repointé sur l'asset CI publié (2 476 777 o, SHA-256 `37a397c6…d5b669`) et re-signé Ed25519 | `src-tauri/dist/{index.html,newtab.html}`, `updates/latest.json`, `README.md`, `AGENTS.md`, `docs/{DECISIONS,PLAN}.md` | `cargo fmt --all --check` ; `cargo clippy --offline --all-targets -- -D warnings` ; `cargo test --offline` (**35 tests**) ; `check_i18n.py` (11 langues, 62/98/29 clés, 0 problème) ; `scan_hardcoded.py` (0 chaîne suspecte) ; CDP WebView2 : onboarding 3 étapes (FR, clair/sombre), chrome + `newtab` clair/sombre, menu ⋯, réglages, historique, favoris, à propos, mises à jour, suggestions live, feuille raccourci, panneau widgets, modale raccourci ; `sign_manifest verify` (signature valide 0.2.2) | CSS uniquement, pas de changement de perf attendu |
 | 2026-12-20 | **Captures et README Material 3** : captures refaites (onboarding, thèmes, fenêtre, nouvel onglet, réglages, maximisé), `README.md` mis à jour avec la nouvelle galerie et la description M3 ; correctif d'alignement de l'onboarding en carte (`align-items:safe center`) quand le contenu dépasse la hauteur de la fenêtre | `docs/{onboarding,themes,workspace,newtab,prefs,maximized}.png`, `README.md`, `src-tauri/dist/index.html`, `AGENTS.md` | captures CDP/PrintWindow revues ; `check_i18n.py` (0 problème) ; `cargo test --offline` (35 tests) | CSS uniquement, pas de changement de perf |
+| 2026-12-20 | Ajout de la règle interdisant les secrets dans le dépôt et prescrivant `GH_TOKEN` | `AGENTS.md` | aucun (documentation) | — |
+| 2026-12-20 | Correction du débordement des onglets : suppression du spacer, `min-width:0`, rétrécissement à 72 px, défilement à la molette et révélation de l’onglet actif | `src-tauri/dist/index.html`, `src-tauri/src/main.rs`, `AGENTS.md` | test statique HTML/JS : syntaxe + 8 invariants OK ; `cargo test` bloqué (dlltool absent, toolchain MSVC incomplète) | — |
+| 2026-12-20 | Logo fourni intégré (chrome, nouvel onglet, favicon, icône Windows) et panneaux menu/réglages/téléchargements/acceptation dans une popup native avec anneau rouge de progression | `src-tauri/{dist/index.html,dist/newtab.html,dist/plazm-logo.png,icons/icon.ico,icons/plazm-logo-square.png,capabilities/default.json,src/main.rs}`, `README.md`, `docs/DECISIONS.md`, `AGENTS.md` | validation statique HTML/JS + invariants OK ; `cargo test` bloqué (environnement Rust) | — |
+| 2026-12-20 | **Release v0.3.1** : version applicative alignée sur `0.3.1` dans `Cargo.toml`, `Cargo.lock` et `tauri.conf.json` pour le tag `v0.3.1` ; logo, popups natives et téléchargements superposés inclus. Le manifeste OTA reste intact jusqu’à sa mise à jour et sa signature locales avec la clé privée | `src-tauri/{Cargo.toml,Cargo.lock,tauri.conf.json}`, `src-tauri/dist/{index.html,newtab.html,plazm-logo.png}`, `src-tauri/icons/{icon.ico,plazm-logo-square.png}`, `src-tauri/src/main.rs`, `src-tauri/capabilities/default.json`, `README.md`, `docs/DECISIONS.md`, `AGENTS.md` | `cargo fmt --all --check` OK ; `git diff --check` OK ; tests Rust et build Windows à valider par GitHub Actions | pas de changement de perf attendu |
