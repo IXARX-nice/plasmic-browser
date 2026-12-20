@@ -266,6 +266,15 @@ Compléments livrés en v0.2.1 (2026-12-19) :
   le menu ⋯ (overlay sur la page, `shortcut_add`, `favicon_get`, événement
   `newtab:updated`).
 
+Compléments livrés en v0.2.2 (2026-12-20) :
+- [x] Traduction complète et vérifiée des 11 langues (chrome, panneaux, toasts,
+  erreurs backend via `errorText()`, infobulles, placeholders).
+- [x] Page « Nouvel onglet » pilotée par `settings.language` (repli
+  `navigator.language` au premier lancement) et mise à jour à chaud via
+  `settings:changed`.
+- [x] Tests-portes `i18n_index_covers_every_language_and_used_key` et
+  `i18n_newtab_covers_every_language_and_used_key`.
+
 Reste à faire pour clore la Phase 1 :
 - [ ] **Onglets : favicons réels + réordonnancement** (reste : bouton stop, popup
   native `window.open` avec dimensions) : afficher le vrai favicon du

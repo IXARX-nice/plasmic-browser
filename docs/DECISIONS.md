@@ -415,3 +415,10 @@ avec une CSP stricte (`img-src 'self' data:`, ADR-012).
   local) ; le menu ⋯ propose « Ajouter ce site aux raccourcis » via un overlay
   (`shortcut_add` + `favicon_get`, événement `newtab:updated`) sans nouvelle
   surface IPC pour les webviews de contenu.
+- **v0.2.2** : l'i18n devient une porte de fusion (`cargo test i18n`) — les
+  11 langues doivent exposer exactement les mêmes clés que `en`, et toute clé
+  littérale utilisée par `t()`/`tr()` doit exister. La page nouvel onglet suit
+  `settings.language` et réagit à `settings:changed` (plus de dépendance à
+  `navigator.language` hors premier lancement). Les messages d'erreur du backend
+  restent en français/anglais côté Rust et sont mappés dans `errorText()` côté
+  chrome pour être affichés dans la langue active.

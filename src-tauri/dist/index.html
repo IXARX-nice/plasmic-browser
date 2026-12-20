@@ -459,20 +459,20 @@ body[data-tab-mode="title"] .tab .fav{display:none}
 <div id="shell">
   <div id="tabbar">
     <div id="tabs" role="tablist"></div>
-    <button id="btn-newtab" class="icon-btn" title="New tab" aria-label="New tab">
+    <button id="btn-newtab" class="icon-btn" title="" aria-label="">
       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     </button>
     <div class="grow"></div>
   </div>
   <div id="toolbar">
     <div class="cluster left">
-      <button id="btn-back" class="icon-btn" title="Back">
+      <button id="btn-back" class="icon-btn" title="">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
-      <button id="btn-forward" class="icon-btn" title="Forward">
+      <button id="btn-forward" class="icon-btn" title="">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
       </button>
-      <button id="btn-reload" class="icon-btn" title="Reload">
+      <button id="btn-reload" class="icon-btn" title="">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/></svg>
       </button>
     </div>
@@ -480,8 +480,8 @@ body[data-tab-mode="title"] .tab .fav{display:none}
       <span id="lock">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
       </span>
-      <input id="url" type="text" spellcheck="false" autocomplete="off" placeholder="Search or enter address">
-      <button id="btn-bookmark" class="icon-btn" title="Bookmark">
+      <input id="url" type="text" spellcheck="false" autocomplete="off" placeholder="">
+      <button id="btn-bookmark" class="icon-btn" title="">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>
       </button>
     </div>
@@ -489,10 +489,10 @@ body[data-tab-mode="title"] .tab .fav{display:none}
       <button id="perm-ind" class="icon-btn" title="">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-2.9 8-7 10-4.1-2-7-5.5-7-10V6z"/><circle cx="12" cy="11" r="2"/></svg>
       </button>
-      <button id="btn-downloads" class="icon-btn" title="Downloads">
+      <button id="btn-downloads" class="icon-btn" title="">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>
       </button>
-      <button id="btn-menu" class="icon-btn" title="Menu">
+      <button id="btn-menu" class="icon-btn" title="">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
       </button>
     </div>
@@ -879,7 +879,27 @@ en:{
   "downloads.pending":"Waiting for approval","perm.asked":"{origin} is asking for {kind}.",
   "toast.downloadDone":"Download complete",
   "menu.addShortcut":"Add this site to shortcuts","shortcut.title":"Add to shortcuts","shortcut.name":"Name","shortcut.url":"Address","shortcut.save":"Add shortcut","shortcut.added":"Added to shortcuts"
-},
+,
+  "downloads.site":"Site",
+  "shortcut.invalidUrl":"Enter a valid http(s) address.",
+  "err.url":"Invalid address.",
+  "err.empty":"Nothing to open.",
+  "err.tab":"Tab not found.",
+  "err.locked":"The profile is busy. Please try again.",
+  "err.shortcutsLimit":"Shortcut limit reached (24).",
+  "err.invalid":"Invalid data.",
+  "err.network":"Network error or service unavailable.",
+  "err.fs":"File error.",
+  "err.update":"Update failed.",
+  "err.updatePending":"No update is pending.",
+  "err.updateSignature":"Invalid update signature.",
+  "err.updateWindowsOnly":"Automatic updates are only available on Windows.",
+  "err.cityEmpty":"Enter a city.",
+  "err.cityNotFound":"City not found.",
+  "err.perm":"Invalid permission.",
+  "err.layout":"Invalid layout.",
+  "err.download":"Download failed.",
+  "err.installer":"Installer not found or refused."},
 fr:{
   "menu.downloads":"Téléchargements","settings.tabs":"Onglets","settings.tabDisplay":"Affichage des onglets",
   "tabs.both":"Icône + titre","tabs.icon":"Icône seule","tabs.title":"Titre seul",
@@ -902,7 +922,27 @@ fr:{
   "downloads.pending":"En attente d'accord","perm.asked":"{origin} demande : {kind}.",
   "toast.downloadDone":"Téléchargement terminé",
   "menu.addShortcut":"Ajouter ce site aux raccourcis","shortcut.title":"Ajouter aux raccourcis","shortcut.name":"Nom","shortcut.url":"Adresse","shortcut.save":"Ajouter le raccourci","shortcut.added":"Ajouté aux raccourcis"
-},
+,
+  "downloads.site":"Site",
+  "shortcut.invalidUrl":"Saisissez une adresse http(s) valide.",
+  "err.url":"Adresse invalide.",
+  "err.empty":"Rien à ouvrir.",
+  "err.tab":"Onglet introuvable.",
+  "err.locked":"Le profil est occupé. Réessayez.",
+  "err.shortcutsLimit":"Limite de raccourcis atteinte (24).",
+  "err.invalid":"Données invalides.",
+  "err.network":"Erreur réseau ou service indisponible.",
+  "err.fs":"Erreur de fichier.",
+  "err.update":"Échec de la mise à jour.",
+  "err.updatePending":"Aucune mise à jour en attente.",
+  "err.updateSignature":"Signature de mise à jour invalide.",
+  "err.updateWindowsOnly":"Mises à jour automatiques disponibles uniquement sous Windows.",
+  "err.cityEmpty":"Saisissez une ville.",
+  "err.cityNotFound":"Ville introuvable.",
+  "err.perm":"Permission invalide.",
+  "err.layout":"Disposition invalide.",
+  "err.download":"Échec du téléchargement.",
+  "err.installer":"Installateur introuvable ou refusé."},
 ru:{
   "menu.downloads":"Загрузки","settings.tabs":"Вкладки","settings.tabDisplay":"Отображение вкладок",
   "tabs.both":"Значок + название","tabs.icon":"Только значок","tabs.title":"Только название",
@@ -925,7 +965,27 @@ ru:{
   "downloads.pending":"Ожидает подтверждения","perm.asked":"{origin} запрашивает: {kind}.",
   "toast.downloadDone":"Загрузка завершена",
   "menu.addShortcut":"Добавить сайт в ярлыки","shortcut.title":"Добавить в ярлыки","shortcut.name":"Название","shortcut.url":"Адрес","shortcut.save":"Добавить ярлык","shortcut.added":"Добавлено в ярлыки"
-},
+,
+  "downloads.site":"Сайт",
+  "shortcut.invalidUrl":"Введите корректный адрес http(s).",
+  "err.url":"Неверный адрес.",
+  "err.empty":"Нечего открывать.",
+  "err.tab":"Вкладка не найдена.",
+  "err.locked":"Профиль занят. Повторите попытку.",
+  "err.shortcutsLimit":"Достигнут лимит ярлыков (24).",
+  "err.invalid":"Недопустимые данные.",
+  "err.network":"Ошибка сети или сервис недоступен.",
+  "err.fs":"Ошибка файла.",
+  "err.update":"Ошибка обновления.",
+  "err.updatePending":"Нет ожидающих обновлений.",
+  "err.updateSignature":"Неверная подпись обновления.",
+  "err.updateWindowsOnly":"Автоматические обновления доступны только в Windows.",
+  "err.cityEmpty":"Введите город.",
+  "err.cityNotFound":"Город не найден.",
+  "err.perm":"Неверное разрешение.",
+  "err.layout":"Неверная раскладка.",
+  "err.download":"Ошибка загрузки.",
+  "err.installer":"Установщик не найден или отклонён."},
 it:{
   "menu.downloads":"Download","settings.tabs":"Schede","settings.tabDisplay":"Visualizzazione schede",
   "tabs.both":"Icona + titolo","tabs.icon":"Solo icona","tabs.title":"Solo titolo",
@@ -948,7 +1008,27 @@ it:{
   "downloads.pending":"In attesa di approvazione","perm.asked":"{origin} chiede: {kind}.",
   "toast.downloadDone":"Download completato",
   "menu.addShortcut":"Aggiungi questo sito alle scorciatoie","shortcut.title":"Aggiungi alle scorciatoie","shortcut.name":"Nome","shortcut.url":"Indirizzo","shortcut.save":"Aggiungi scorciatoia","shortcut.added":"Aggiunto alle scorciatoie"
-},
+,
+  "downloads.site":"Sito",
+  "shortcut.invalidUrl":"Inserisci un indirizzo http(s) valido.",
+  "err.url":"Indirizzo non valido.",
+  "err.empty":"Niente da aprire.",
+  "err.tab":"Scheda non trovata.",
+  "err.locked":"Profilo occupato. Riprova.",
+  "err.shortcutsLimit":"Limite di scorciatoie raggiunto (24).",
+  "err.invalid":"Dati non validi.",
+  "err.network":"Errore di rete o servizio non disponibile.",
+  "err.fs":"Errore di file.",
+  "err.update":"Aggiornamento non riuscito.",
+  "err.updatePending":"Nessun aggiornamento in attesa.",
+  "err.updateSignature":"Firma dell'aggiornamento non valida.",
+  "err.updateWindowsOnly":"Aggiornamenti automatici disponibili solo su Windows.",
+  "err.cityEmpty":"Inserisci una città.",
+  "err.cityNotFound":"Città non trovata.",
+  "err.perm":"Autorizzazione non valida.",
+  "err.layout":"Disposizione non valida.",
+  "err.download":"Download non riuscito.",
+  "err.installer":"Programma di installazione non trovato o rifiutato."},
 es:{
   "menu.downloads":"Descargas","settings.tabs":"Pestañas","settings.tabDisplay":"Apariencia de pestañas",
   "tabs.both":"Icono + título","tabs.icon":"Solo icono","tabs.title":"Solo título",
@@ -971,7 +1051,27 @@ es:{
   "downloads.pending":"Esperando aprobación","perm.asked":"{origin} pide: {kind}.",
   "toast.downloadDone":"Descarga completada",
   "menu.addShortcut":"Añadir este sitio a los accesos directos","shortcut.title":"Añadir a accesos directos","shortcut.name":"Nombre","shortcut.url":"Dirección","shortcut.save":"Añadir acceso directo","shortcut.added":"Añadido a accesos directos"
-},
+,
+  "downloads.site":"Sitio",
+  "shortcut.invalidUrl":"Escribe una dirección http(s) válida.",
+  "err.url":"Dirección no válida.",
+  "err.empty":"Nada que abrir.",
+  "err.tab":"Pestaña no encontrada.",
+  "err.locked":"El perfil está ocupado. Inténtalo de nuevo.",
+  "err.shortcutsLimit":"Se alcanzó el límite de accesos directos (24).",
+  "err.invalid":"Datos no válidos.",
+  "err.network":"Error de red o servicio no disponible.",
+  "err.fs":"Error de archivo.",
+  "err.update":"Error de actualización.",
+  "err.updatePending":"No hay ninguna actualización pendiente.",
+  "err.updateSignature":"Firma de actualización no válida.",
+  "err.updateWindowsOnly":"Las actualizaciones automáticas solo están disponibles en Windows.",
+  "err.cityEmpty":"Escribe una ciudad.",
+  "err.cityNotFound":"Ciudad no encontrada.",
+  "err.perm":"Permiso no válido.",
+  "err.layout":"Disposición no válida.",
+  "err.download":"Error de descarga.",
+  "err.installer":"Instalador no encontrado o rechazado."},
 de:{
   "menu.downloads":"Downloads","settings.tabs":"Tabs","settings.tabDisplay":"Tab-Anzeige",
   "tabs.both":"Symbol + Titel","tabs.icon":"Nur Symbol","tabs.title":"Nur Titel",
@@ -994,7 +1094,27 @@ de:{
   "downloads.pending":"Wartet auf Bestätigung","perm.asked":"{origin} fragt nach: {kind}.",
   "toast.downloadDone":"Download abgeschlossen",
   "menu.addShortcut":"Diese Website zu Verknüpfungen hinzufügen","shortcut.title":"Zu Verknüpfungen hinzufügen","shortcut.name":"Name","shortcut.url":"Adresse","shortcut.save":"Verknüpfung hinzufügen","shortcut.added":"Zu Verknüpfungen hinzugefügt"
-},
+,
+  "downloads.site":"Website",
+  "shortcut.invalidUrl":"Gib eine gültige http(s)-Adresse ein.",
+  "err.url":"Ungültige Adresse.",
+  "err.empty":"Nichts zu öffnen.",
+  "err.tab":"Tab nicht gefunden.",
+  "err.locked":"Das Profil ist beschäftigt. Bitte erneut versuchen.",
+  "err.shortcutsLimit":"Verknüpfungslimit erreicht (24).",
+  "err.invalid":"Ungültige Daten.",
+  "err.network":"Netzwerkfehler oder Dienst nicht verfügbar.",
+  "err.fs":"Dateifehler.",
+  "err.update":"Update fehlgeschlagen.",
+  "err.updatePending":"Kein Update ausstehend.",
+  "err.updateSignature":"Ungültige Update-Signatur.",
+  "err.updateWindowsOnly":"Automatische Updates sind nur unter Windows verfügbar.",
+  "err.cityEmpty":"Gib eine Stadt ein.",
+  "err.cityNotFound":"Stadt nicht gefunden.",
+  "err.perm":"Ungültige Berechtigung.",
+  "err.layout":"Ungültiges Layout.",
+  "err.download":"Download fehlgeschlagen.",
+  "err.installer":"Installer nicht gefunden oder abgelehnt."},
 pt:{
   "menu.downloads":"Downloads","settings.tabs":"Abas","settings.tabDisplay":"Exibição das abas",
   "tabs.both":"Ícone + título","tabs.icon":"Só ícone","tabs.title":"Só título",
@@ -1017,7 +1137,27 @@ pt:{
   "downloads.pending":"Aguardando aprovação","perm.asked":"{origin} pede: {kind}.",
   "toast.downloadDone":"Download concluído",
   "menu.addShortcut":"Adicionar este site aos atalhos","shortcut.title":"Adicionar aos atalhos","shortcut.name":"Nome","shortcut.url":"Endereço","shortcut.save":"Adicionar atalho","shortcut.added":"Adicionado aos atalhos"
-},
+,
+  "downloads.site":"Site",
+  "shortcut.invalidUrl":"Digite um endereço http(s) válido.",
+  "err.url":"Endereço inválido.",
+  "err.empty":"Nada para abrir.",
+  "err.tab":"Aba não encontrada.",
+  "err.locked":"O perfil está ocupado. Tente novamente.",
+  "err.shortcutsLimit":"Limite de atalhos atingido (24).",
+  "err.invalid":"Dados inválidos.",
+  "err.network":"Erro de rede ou serviço indisponível.",
+  "err.fs":"Erro de arquivo.",
+  "err.update":"Falha na atualização.",
+  "err.updatePending":"Nenhuma atualização pendente.",
+  "err.updateSignature":"Assinatura de atualização inválida.",
+  "err.updateWindowsOnly":"Atualizações automáticas disponíveis apenas no Windows.",
+  "err.cityEmpty":"Digite uma cidade.",
+  "err.cityNotFound":"Cidade não encontrada.",
+  "err.perm":"Permissão inválida.",
+  "err.layout":"Layout inválido.",
+  "err.download":"Falha no download.",
+  "err.installer":"Instalador não encontrado ou recusado."},
 pl:{
   "menu.downloads":"Pobrane","settings.tabs":"Karty","settings.tabDisplay":"Wyświetlanie kart",
   "tabs.both":"Ikona + tytuł","tabs.icon":"Tylko ikona","tabs.title":"Tylko tytuł",
@@ -1040,7 +1180,27 @@ pl:{
   "downloads.pending":"Oczekuje na zgodę","perm.asked":"{origin} prosi o: {kind}.",
   "toast.downloadDone":"Pobrano plik",
   "menu.addShortcut":"Dodaj tę witrynę do skrótów","shortcut.title":"Dodaj do skrótów","shortcut.name":"Nazwa","shortcut.url":"Adres","shortcut.save":"Dodaj skrót","shortcut.added":"Dodano do skrótów"
-},
+,
+  "downloads.site":"Witryna",
+  "shortcut.invalidUrl":"Wpisz prawidłowy adres http(s).",
+  "err.url":"Nieprawidłowy adres.",
+  "err.empty":"Nie ma czego otworzyć.",
+  "err.tab":"Nie znaleziono karty.",
+  "err.locked":"Profil jest zajęty. Spróbuj ponownie.",
+  "err.shortcutsLimit":"Osiągnięto limit skrótów (24).",
+  "err.invalid":"Nieprawidłowe dane.",
+  "err.network":"Błąd sieci lub usługa niedostępna.",
+  "err.fs":"Błąd pliku.",
+  "err.update":"Aktualizacja nie powiodła się.",
+  "err.updatePending":"Brak oczekującej aktualizacji.",
+  "err.updateSignature":"Nieprawidłowy podpis aktualizacji.",
+  "err.updateWindowsOnly":"Automatyczne aktualizacje są dostępne tylko w Windows.",
+  "err.cityEmpty":"Wpisz miasto.",
+  "err.cityNotFound":"Nie znaleziono miasta.",
+  "err.perm":"Nieprawidłowe uprawnienie.",
+  "err.layout":"Nieprawidłowy układ.",
+  "err.download":"Pobieranie nie powiodło się.",
+  "err.installer":"Nie znaleziono instalatora lub został odrzucony."},
 tr:{
   "menu.downloads":"İndirilenler","settings.tabs":"Sekmeler","settings.tabDisplay":"Sekme görünümü",
   "tabs.both":"Simge + başlık","tabs.icon":"Yalnızca simge","tabs.title":"Yalnızca başlık",
@@ -1063,7 +1223,27 @@ tr:{
   "downloads.pending":"Onay bekliyor","perm.asked":"{origin} şunu istiyor: {kind}.",
   "toast.downloadDone":"İndirme tamamlandı",
   "menu.addShortcut":"Bu siteyi kısayollara ekle","shortcut.title":"Kısayollara ekle","shortcut.name":"Ad","shortcut.url":"Adres","shortcut.save":"Kısayol ekle","shortcut.added":"Kısayollara eklendi"
-},
+,
+  "downloads.site":"Site",
+  "shortcut.invalidUrl":"Geçerli bir http(s) adresi girin.",
+  "err.url":"Geçersiz adres.",
+  "err.empty":"Açılacak bir şey yok.",
+  "err.tab":"Sekme bulunamadı.",
+  "err.locked":"Profil meşgul. Lütfen tekrar deneyin.",
+  "err.shortcutsLimit":"Kısayol sınırına ulaşıldı (24).",
+  "err.invalid":"Geçersiz veri.",
+  "err.network":"Ağ hatası veya hizmet kullanılamıyor.",
+  "err.fs":"Dosya hatası.",
+  "err.update":"Güncelleme başarısız.",
+  "err.updatePending":"Bekleyen güncelleme yok.",
+  "err.updateSignature":"Geçersiz güncelleme imzası.",
+  "err.updateWindowsOnly":"Otomatik güncellemeler yalnızca Windows'ta kullanılabilir.",
+  "err.cityEmpty":"Bir şehir girin.",
+  "err.cityNotFound":"Şehir bulunamadı.",
+  "err.perm":"Geçersiz izin.",
+  "err.layout":"Geçersiz yerleşim.",
+  "err.download":"İndirme başarısız.",
+  "err.installer":"Yükleyici bulunamadı veya reddedildi."},
 zh:{
   "menu.downloads":"下载","settings.tabs":"标签页","settings.tabDisplay":"标签页显示",
   "tabs.both":"图标 + 标题","tabs.icon":"仅图标","tabs.title":"仅标题",
@@ -1086,7 +1266,27 @@ zh:{
   "downloads.pending":"等待批准","perm.asked":"{origin} 请求：{kind}。",
   "toast.downloadDone":"下载完成",
   "menu.addShortcut":"将此网站添加到快捷方式","shortcut.title":"添加到快捷方式","shortcut.name":"名称","shortcut.url":"地址","shortcut.save":"添加快捷方式","shortcut.added":"已添加到快捷方式"
-},
+,
+  "downloads.site":"网站",
+  "shortcut.invalidUrl":"请输入有效的 http(s) 地址。",
+  "err.url":"地址无效。",
+  "err.empty":"没有可打开的内容。",
+  "err.tab":"找不到标签页。",
+  "err.locked":"配置文件正忙。请重试。",
+  "err.shortcutsLimit":"已达到快捷方式上限（24）。",
+  "err.invalid":"数据无效。",
+  "err.network":"网络错误或服务不可用。",
+  "err.fs":"文件错误。",
+  "err.update":"更新失败。",
+  "err.updatePending":"没有待处理的更新。",
+  "err.updateSignature":"更新签名无效。",
+  "err.updateWindowsOnly":"自动更新仅在 Windows 上可用。",
+  "err.cityEmpty":"请输入城市。",
+  "err.cityNotFound":"找不到城市。",
+  "err.perm":"权限无效。",
+  "err.layout":"布局无效。",
+  "err.download":"下载失败。",
+  "err.installer":"找不到安装程序或被拒绝。"},
 ja:{
   "menu.downloads":"ダウンロード","settings.tabs":"タブ","settings.tabDisplay":"タブの表示",
   "tabs.both":"アイコン + タイトル","tabs.icon":"アイコンのみ","tabs.title":"タイトルのみ",
@@ -1109,7 +1309,27 @@ ja:{
   "downloads.pending":"承認待ち","perm.asked":"{origin} が要求しています：{kind}",
   "toast.downloadDone":"ダウンロード完了",
   "menu.addShortcut":"このサイトをショートカットに追加","shortcut.title":"ショートカットに追加","shortcut.name":"名前","shortcut.url":"アドレス","shortcut.save":"ショートカットを追加","shortcut.added":"ショートカットに追加しました"
-}
+,
+  "downloads.site":"サイト",
+  "shortcut.invalidUrl":"有効な http(s) アドレスを入力してください。",
+  "err.url":"無効なアドレスです。",
+  "err.empty":"開くものがありません。",
+  "err.tab":"タブが見つかりません。",
+  "err.locked":"プロファイルが使用中です。もう一度お試しください。",
+  "err.shortcutsLimit":"ショートカットの上限（24）に達しました。",
+  "err.invalid":"無効なデータです。",
+  "err.network":"ネットワークエラー、またはサービスを利用できません。",
+  "err.fs":"ファイルエラーです。",
+  "err.update":"更新に失敗しました。",
+  "err.updatePending":"保留中の更新はありません。",
+  "err.updateSignature":"更新署名が無効です。",
+  "err.updateWindowsOnly":"自動更新は Windows でのみ利用できます。",
+  "err.cityEmpty":"都市を入力してください。",
+  "err.cityNotFound":"都市が見つかりません。",
+  "err.perm":"無効な権限です。",
+  "err.layout":"無効なレイアウトです。",
+  "err.download":"ダウンロードに失敗しました。",
+  "err.installer":"インストーラーが見つからないか拒否されました。"}
 };
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
@@ -1169,6 +1389,31 @@ function t(key, vars){
 function esc(value){
   return String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+/* Traduit les erreurs connues du backend (messages français/anglais) dans la langue active. */
+function errorText(err){
+  const raw = String((err && err.message) || err || "");
+  const rules = [
+    [/^URL invalide/i, "err.url"],
+    [/^saisie vide$/i, "err.empty"],
+    [/^onglet inconnu$/i, "err.tab"],
+    [/^profil verrouillé$|^état verrouillé$|^mise à jour verrouillée$|^état verrouillé$/i, "err.locked"],
+    [/^limite de raccourcis atteinte/i, "err.shortcutsLimit"],
+    [/^raccourcis invalides$|^état invalide$|^disposition/i, "err.layout"],
+    [/^aucune mise à jour en attente$/i, "err.updatePending"],
+    [/^signature de mise à jour invalide$|^manifeste de mise à jour non signé$/i, "err.updateSignature"],
+    [/^mise à jour automatique disponible sur Windows uniquement$/i, "err.updateWindowsOnly"],
+    [/^tâche de mise à jour|^mise à jour :/i, "err.update"],
+    [/^installeur introuvable$|^chemin d'installeur refusé$|^installeur trop volumineux$/i, "err.installer"],
+    [/^ville vide$/i, "err.cityEmpty"],
+    [/^ville introuvable$/i, "err.cityNotFound"],
+    [/^origine invalide$|^permission inconnue$|^décision invalide$/i, "err.perm"],
+    [/^téléchargement inconnu$/i, "err.download"],
+    [/^écriture|^lecture|^création du fichier|^finalisation|^dossier de |^installeur introuvable :|^cache introuvable :/i, "err.fs"],
+    [/^téléchargement refusé|^empreinte|^reçu |^récéption |^manifeste |^http|https?:|connection|timed out|dns|network|réseau|^requête :|^téléchargement :|^météo :|^suggestions :|^tâche de mise à jour :/i, "err.network"],
+  ];
+  for (const [re, key] of rules) if (re.test(raw)) return t(key);
+  return raw;
+}
 function icon(name){ return ICONS[name] || ""; }
 function activeTab(){ return S.tabs.find((tab) => tab.id === S.activeId) || null; }
 function hostOf(url){
@@ -1202,8 +1447,9 @@ function applyLang(){
   urlInput.placeholder = t("omni.placeholder");
   for (const sel of Object.keys(TITLES)) {
     const el = $(sel);
-    if (el) el.title = t(TITLES[sel]);
+    if (el) { el.title = t(TITLES[sel]); el.setAttribute("aria-label", t(TITLES[sel])); }
   }
+  document.title = "Plazm Browser";
   const dlBtn = $("#btn-downloads"); if (dlBtn) dlBtn.title = t("downloads.title");
   const permInd = $("#perm-ind");
   if (permInd) permInd.title = t("settings.permissions");
@@ -1231,7 +1477,7 @@ function reorderTo(tabId, targetId){
   if (tabId == null || targetId == null || tabId === targetId) return;
   const targetIndex = S.tabs.findIndex((tab) => tab.id === targetId);
   if (targetIndex < 0) return;
-  invoke("reorder_tab", { id: tabId, index: targetIndex }).catch((e) => toast(String(e)));
+  invoke("reorder_tab", { id: tabId, index: targetIndex }).catch((e) => toast(errorText(e)));
 }
 function renderTabs(){
   const el = $("#tabs");
@@ -1332,7 +1578,7 @@ function renderDownloadsInto(container, compact){
       '<div class="dl-name">' + esc(d.filename) + '</div>' +
       '<div class="dl-sub">' + esc(d.domain || "") + ' · ' + (compact ? "" : esc(dlStateLabel(d.state)) + pct) +
       (d.state === "done" && d.path ? ' · ' + esc(d.path) : '') +
-      (d.error ? ' · ' + esc(d.error) : '') + '</div></div>' +
+      (d.error ? ' · ' + esc(errorText(d.error)) : '') + '</div></div>' +
       '<span class="badge ' + cls + '">' + esc(dlStateLabel(d.state)) + '</span>' + actions + '</div>';
   }).join("");
   container.querySelectorAll("[data-dl-accept]").forEach((btn) => {
@@ -1343,12 +1589,12 @@ function renderDownloadsInto(container, compact){
   });
 }
 async function acceptDownload(id){
-  try { await invoke("download_accept", { id }); } catch (e) { toast(String(e)); }
+  try { await invoke("download_accept", { id }); } catch (e) { toast(errorText(e)); }
   if (S.overlay === "download-request" && S.dlPrompt === id) closeOverlay();
   if (S.overlay === "downloads") openDownloads();
 }
 async function refuseDownload(id){
-  try { await invoke("download_refuse", { id }); } catch (e) { toast(String(e)); }
+  try { await invoke("download_refuse", { id }); } catch (e) { toast(errorText(e)); }
   S.downloads.forEach((d) => { if (d.id === id && d.state === "pending") d.state = "denied"; });
   if (S.overlay === "download-request" && S.dlPrompt === id) closeOverlay();
   if (S.overlay === "downloads") openDownloads();
@@ -1374,7 +1620,7 @@ async function showDownloadPrompt(id){
   const body =
     '<p style="margin:6px 0 10px;font-weight:600">' + esc(t("downloads.requested")) + '</p>' +
     '<div class="line"><span>' + esc(t("downloads.title")) + '</span><span class="v">' + esc(item.filename) + '</span></div>' +
-    '<div class="line"><span>Site</span><span class="v">' + esc(item.domain || item.url) + '</span></div>' +
+    '<div class="line"><span>' + esc(t("downloads.site")) + '</span><span class="v">' + esc(item.domain || item.url) + '</span></div>' +
     '<p style="color:var(--dim);font-size:12px;margin:10px 0 0">' + esc(t("downloads.requestedSub")) + '</p>' +
     '<div class="sheet-foot" style="border-top:1px solid var(--line);margin-top:14px;padding:12px 0 0">' +
       '<button class="btn" id="dl-refuse">' + esc(t("downloads.refuse")) + '</button>' +
@@ -1511,7 +1757,7 @@ async function navigateTo(text){
     else await invoke("new_tab", { url: value });
   } catch (e) {
     try { await invoke("set_panel", { open: false }); } catch (err) {}
-    toast(String(e));
+    toast(errorText(e));
   }
   if (document.activeElement === urlInput) urlInput.blur();
 }
@@ -1541,7 +1787,7 @@ async function openMenu(){
   });
 }
 async function menuAction(act){
-  if (act === "newtab") { hideOverlay(); try { await invoke("new_tab", { url: null }); } catch (e) { toast(String(e)); } }
+  if (act === "newtab") { hideOverlay(); try { await invoke("new_tab", { url: null }); } catch (e) { toast(errorText(e)); } }
   else if (act === "downloads") await openDownloads();
   else if (act === "history") await openHistory();
   else if (act === "bookmarks") await openBookmarks();
@@ -1572,7 +1818,7 @@ async function openShortcutSheet(){
   if (save) save.onclick = async () => {
     const name = (sheetEl.querySelector("#sc-name") || {}).value || "";
     const url = ((sheetEl.querySelector("#sc-url") || {}).value || "").trim();
-    if (!/^https?:\/\//i.test(url)) { toast(t("shortcut.url")); return; }
+    if (!/^https?:\/\//i.test(url)) { toast(t("shortcut.invalidUrl")); return; }
     save.disabled = true;
     try {
       await invoke("shortcut_add", { name, url });
@@ -1580,7 +1826,7 @@ async function openShortcutSheet(){
       toast(t("shortcut.added"));
     } catch (e) {
       save.disabled = false;
-      toast(String(e));
+      toast(errorText(e));
     }
   };
 }
@@ -1741,7 +1987,7 @@ function renderSettings(){
       await invoke("download_rule_add", { pattern, action });
       S.downloadRules = await invoke("download_rules_list");
       if (S.overlay === "settings") renderSettings();
-    } catch (e) { toast(String(e)); }
+    } catch (e) { toast(errorText(e)); }
   };
   sheetEl.querySelectorAll("[data-rule-del]").forEach((el) => {
     el.onclick = async () => {
@@ -1749,7 +1995,7 @@ function renderSettings(){
         await invoke("download_rule_remove", { pattern: el.dataset.ruleDel });
         S.downloadRules = await invoke("download_rules_list");
         if (S.overlay === "settings") renderSettings();
-      } catch (e) { toast(String(e)); }
+      } catch (e) { toast(errorText(e)); }
     };
   });
   const permAdd = $("#perm-add");
@@ -1763,7 +2009,7 @@ function renderSettings(){
       S.permissions = await invoke("permissions_list");
       if (S.overlay === "settings") renderSettings();
       syncChrome();
-    } catch (e) { toast(String(e)); }
+    } catch (e) { toast(errorText(e)); }
   };
   sheetEl.querySelectorAll("[data-perm-toggle]").forEach((el) => {
     el.onclick = async () => {
@@ -1773,7 +2019,7 @@ function renderSettings(){
         S.permissions = await invoke("permissions_list");
         if (S.overlay === "settings") renderSettings();
         syncChrome();
-      } catch (e) { toast(String(e)); }
+      } catch (e) { toast(errorText(e)); }
     };
   });
   sheetEl.querySelectorAll("[data-perm-del]").forEach((el) => {
@@ -1783,7 +2029,7 @@ function renderSettings(){
         S.permissions = await invoke("permissions_list");
         if (S.overlay === "settings") renderSettings();
         syncChrome();
-      } catch (e) { toast(String(e)); }
+      } catch (e) { toast(errorText(e)); }
     };
   });
 }
@@ -1791,7 +2037,7 @@ async function updateSettings(patch){
   S.settings = Object.assign({}, S.settings, patch, { onboardingDone: true });
   applyTheme();
   applyLang();
-  try { await invoke("save_settings", { settings: S.settings }); } catch (e) { toast(String(e)); }
+  try { await invoke("save_settings", { settings: S.settings }); } catch (e) { toast(errorText(e)); }
 }
 
 /* ---------- À propos ---------- */
@@ -1842,7 +2088,7 @@ async function checkUpdates(){
   S.updateBusy = true; S.updateError = null;
   if (S.overlay === "updates") renderUpdates();
   try { S.update = await invoke("update_check"); S.updateChecked = true; }
-  catch (e) { S.updateError = String(e); }
+  catch (e) { S.updateError = errorText(e); }
   S.updateBusy = false;
   if (S.update && S.update.available) { const m = $("#btn-menu"); if (m) m.classList.add("dot"); }
   if (S.overlay === "updates") renderUpdates();
@@ -1859,7 +2105,7 @@ async function downloadUpdate(){
   S.downloading = true; S.updateError = null;
   if (S.overlay === "updates") renderUpdates();
   try { S.updatePath = await invoke("update_download"); }
-  catch (e) { S.updateError = String(e); }
+  catch (e) { S.updateError = errorText(e); }
   S.downloading = false;
   if (S.overlay === "updates") renderUpdates();
 }
@@ -1867,7 +2113,7 @@ async function installUpdate(){
   if (!S.updatePath) return;
   S.updateError = null;
   try { await invoke("update_install", { path: S.updatePath }); }
-  catch (e) { S.updateError = String(e); if (S.overlay === "updates") renderUpdates(); }
+  catch (e) { S.updateError = errorText(e); if (S.overlay === "updates") renderUpdates(); }
 }
 /* ---------- Onboarding ---------- */
 function onboardingStepBody(){
@@ -1971,7 +2217,7 @@ async function finishOnboarding(){
   sheetEl.className = "sheet";
   sheetEl.innerHTML = "";
   try { await invoke("finish_onboarding", { settings }); }
-  catch (e) { toast(String(e)); }
+  catch (e) { toast(errorText(e)); }
   if (settings.autoUpdate) setTimeout(maybeAutoCheck, 6000);
 }
 
@@ -2015,10 +2261,10 @@ async function toggleBookmark(){
     if (on) S.bookmarks.add(tab.url); else S.bookmarks.delete(tab.url);
     syncChrome();
     toast(on ? t("toast.bookmarked") : t("toast.unbookmarked"));
-  } catch (e) { toast(String(e)); }
+  } catch (e) { toast(errorText(e)); }
 }
 
-$("#btn-newtab").onclick = () => { hideOverlay(); invoke("new_tab", { url: null }).catch((e) => toast(String(e))); };
+$("#btn-newtab").onclick = () => { hideOverlay(); invoke("new_tab", { url: null }).catch((e) => toast(errorText(e))); };
 $("#btn-menu").onclick = () => openMenu();
 $("#btn-downloads").onclick = () => openDownloads();
 $("#perm-ind").onclick = () => openSettings();
@@ -2061,8 +2307,8 @@ window.addEventListener("keydown", (ev) => {
   if (key === "t") {
     ev.preventDefault();
     hideOverlay();
-    if (ev.shiftKey) invoke("reopen_tab").catch((e) => toast(String(e)));
-    else invoke("new_tab", { url: null }).catch((e) => toast(String(e)));
+    if (ev.shiftKey) invoke("reopen_tab").catch((e) => toast(errorText(e)));
+    else invoke("new_tab", { url: null }).catch((e) => toast(errorText(e)));
   } else if (key === "w") {
     ev.preventDefault();
     if (S.activeId != null) invoke("close_tab", { id: S.activeId }).catch(() => {});
@@ -2161,7 +2407,9 @@ window.addEventListener("keydown", (ev) => {
     });
     await listen("permission:asked", (ev) => {
       const p = ev.payload || {};
-      toast(t("perm.asked", { origin: p.origin, kind: p.kind }));
+      const kindKey = "perm." + p.kind;
+      const kindLabel = t(kindKey);
+      toast(t("perm.asked", { origin: p.origin, kind: kindLabel === kindKey ? p.kind : kindLabel }));
     });
 
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {

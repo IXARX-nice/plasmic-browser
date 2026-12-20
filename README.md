@@ -5,7 +5,7 @@ Navigateur web de tous les jours pour **Windows** (`setup.exe`) et, à terme,
 télémétrie, avec les fonctionnalités qu'on utilise réellement. Logo : une **boule
 plasma**.
 
-> **Statut : Phase 1 - premier produit fonctionnel (v0.2.1, 2026-12-19).**
+> **Statut : Phase 1 - premier produit fonctionnel (v0.2.2, 2026-12-20).**
 > Le spike Phase 0 a validé l'architecture multi-webviews sur Windows (GO
 > conditionnel, voir `docs/SPIKE-RESULTS.md`). Le produit vit dans `src-tauri/` et
 > se compile avec Rust seul, sans Node.js. Dépôt :
@@ -13,7 +13,7 @@ plasma**.
 > renommer en `plazm-browser` depuis les réglages GitHub redirigera
 > automatiquement).
 
-## Fonctionnalités (v0.2.1)
+## Fonctionnalités (v0.2.2)
 
 - **Onglets** : une webview native par onglet, création/fermeture/activation,
   réouverture du dernier onglet fermé (Ctrl+Shift+T), cycle Ctrl+Tab, Ctrl+1..9.
@@ -25,8 +25,9 @@ plasma**.
 - **15 thèmes** : Système, Clair, Sombre, Midnight, Ocean, Forest, Sunset, Rosé,
   Nord, Dracula, Sepia, Mono, Neon, Sakura, Coffee.
 - **11 langues** : English, Français, Русский, Italiano, Español, Deutsch,
-  Português, Polski, Türkçe, 中文, 日本語 (toute l'interface, y compris la page
-  nouvel onglet).
+  Português, Polski, Türkçe, 中文, 日本語 (toute l'interface : chrome, panneaux,
+  toasts, erreurs, infobulles et page nouvel onglet ; cette dernière suit la langue
+  de l'application et se met à jour à chaud).
 - **Historique et favoris** persistés localement (profil JSON atomique),
   consultation, suppression, étoile dans la barre d'adresse.
 - **Maximisation corrigée** : toutes les webviews sont repositionnées sur
@@ -141,11 +142,11 @@ embarquée dans le binaire (`UPDATE_PUBLIC_KEY_HEX` dans
 1. Le manifeste public est `updates/latest.json` sur la branche `main` :
    ```json
    {
-     "version": "0.2.0",
-     "pubDate": "2027-01-15",
+     "version": "0.2.2",
+     "pubDate": "2026-12-20",
      "notes": "Nouveautés…",
      "windows": {
-       "url": "https://github.com/IXARX-nice/plasmic-browser/releases/download/v0.2.1/PlazmBrowser-0.2.1-setup.exe",
+       "url": "https://github.com/IXARX-nice/plasmic-browser/releases/download/v0.2.2/PlazmBrowser-0.2.2-setup.exe",
        "sha256": "<64 caractères hexadécimaux>",
        "size": 12345678
      },

@@ -14,7 +14,7 @@ Safari. Nom du produit : **Plazm Browser** (ex-Plasma Web / Plasma Web Spike).
 Dépôt : `https://github.com/IXARX-nice/plasmic-browser` (slug GitHub existant ; le
 renommer en `plazm-browser` depuis les réglages GitHub redirigera automatiquement).
 
-**État actuel : Phase 1 — premier produit fonctionnel (v0.2.1, 2026-12-19).**
+**État actuel : Phase 1 — premier produit fonctionnel (v0.2.2, 2026-12-20).**
 Le spike Windows a rendu un **GO conditionnel** (voir `docs/SPIKE-RESULTS.md`) et le
 produit existe dans `src-tauri/` : onglets multi-webviews, barre d'adresse avec
 suggestions (historique + favoris), historique, favoris, zoom, plein écran,
@@ -32,7 +32,10 @@ suggestions de recherche en direct, permissions par origine, refonte visuelle
 Safari CSS (ADR-015). Compléments v0.2.1 : suggestions du nouvel onglet au premier
 plan, plein écran réel (chrome masqué, contenu plein écran, F11/Échap), raccourcis
 du nouvel onglet limités à Google par défaut avec ajout/édition/suppression et
-« Ajouter ce site aux raccourcis » depuis le menu ⋯ (overlay). Restent à faire : SQLite/FTS5, blocage de publicités,
+« Ajouter ce site aux raccourcis » depuis le menu ⋯ (overlay). Compléments v0.2.2 :
+traduction complète et vérifiée des 11 langues (chrome, panneaux, toasts, erreurs) ;
+la page « Nouvel onglet » suit désormais la langue de l'application (et non celle du
+système) et se met à jour à chaud via `settings:changed`. Restent à faire : SQLite/FTS5, blocage de publicités,
 suspendre/restaurer les onglets, Linux/Flatpak, signature des artefacts,
 Mica natif, WebUSB, pause/reprise des téléchargements.
 
@@ -166,7 +169,18 @@ Ces règles ne se négocient pas sans un ADR qui les remplace.
 - Chrome dans `src-tauri/dist/index.html` : HTML/CSS/JS sans étape de build, aucune dépendance runtime.
 - Échapper toute donnée distante injectée dans le DOM (`esc()`) : titres et URL viennent de pages tierces.
 - CSS en variables de design tokens (`--bg`, `--panel`, `--accent`, …) ; chaque thème redéfinit le même jeu.
-- Toute nouvelle chaîne d'interface doit être ajoutée aux 11 langues de `I18N` (repli `en`).
+- **Toute chaîne visible** (texte, `title`, `aria-label`, `placeholder`, toast,
+  message d'erreur, validation, état vide) doit être ajoutée **dans les 11 langues**
+  de `I18N`/`I18N_EXTRA` (chrome) et `T` (nouvel onglet), avec repli `en`. Aucune
+  chaîne visible en dur dans le HTML/JS ; les libellés du squelette HTML sont vidés
+  puis remplis par `applyLang()`.
+- La page `newtab.html` suit `settings.language` (jamais `navigator.language`, qui
+  n'est qu'un repli au premier lancement) et réagit à l'événement `settings:changed`
+  en réappliquant la langue et en re-rendant les widgets.
+- Les erreurs backend (messages Rust en français/anglais) passent par `errorText()`
+  avant tout affichage (toast, panneau Mises à jour, liste des téléchargements).
+- `cargo test` exécute les tests `i18n_*` : ils échouent si une langue n'a pas
+  exactement les mêmes clés que `en` ou si une clé utilisée par `t()`/`tr()` manque.
 - Svelte 5 (`ui/`) reste la cible à moyen terme (ADR-012) :
 
 ### TypeScript / Svelte (cible différée)
@@ -233,6 +247,9 @@ flatpak-builder --user --install --force-clean build-dir packaging/flatpak/com.p
   (SearchHost, widgets, Copilot) ont leur propre runtime. Partir du PID de l'app.
 - Une mesure de mémoire s'accompagne toujours du nombre d'onglets **actifs**, pas
   seulement du nombre d'onglets ouverts.
+- Les tests `i18n_index_covers_every_language_and_used_key` et
+  `i18n_newtab_covers_every_language_and_used_key` sont des **portes** : une clé
+  manquante dans une des 11 langues bloque la fusion.
 - Les captures d'écran de preuve se font par `PrintWindow(PW_RENDERFULLCONTENT)`,
   jamais par `CopyFromScreen` quand la fenêtre n'est pas au premier plan.
 
@@ -260,6 +277,7 @@ flatpak-builder --user --install --force-clean build-dir packaging/flatpak/com.p
 | Working set comme métrique de porte | pages partagées comptées N fois (+40 %) | décider sur les octets privés / PSS |
 | `CopyFromScreen` sur fenêtre en arrière-plan | capture d'une autre application | `PrintWindow(PW_RENDERFULLCONTENT)` |
 | Overlay créé à la demande | latence et z-order instable | pré-créer au démarrage, `show` + topmost |
+| `newtab.html` lit `navigator.language` | la page reste dans la langue du système alors que le chrome est traduit | lire `settings.language` (bootstrap + `settings:changed`), repli `navigator.language` au premier lancement |
 | Vérifier sa fenêtre avec `SetForegroundWindow` | échoue silencieusement, tests à l'aveugle | topmost temporaire, `ShowWindow(SW_MINIMIZE)` des autres |
 | Chrome non redimensionné à la maximisation | contenu décalé / barre figée en haut | `relayout()` sur `Resized` + `ScaleFactorChanged` (chrome + contenu actif) |
 | Raccourcis perdus quand le contenu a le focus | Ctrl+L / Ctrl+T inertes | script injecté → titre `\u200bPLAZM:` → Rust → événement `chrome:focus` (ADR-014) |
@@ -291,6 +309,7 @@ flatpak-builder --user --install --force-clean build-dir packaging/flatpak/com.p
 ## 10. Definition of Done
 
 - [ ] Le comportement est implémenté et testé (nominal + erreur).
+- [ ] Toute chaîne visible existe dans les 11 langues (`cargo test i18n`).
 - [ ] `cargo fmt`, `clippy -D warnings`, `cargo test`, `npm run check` passent.
 - [ ] Aucun invariant de §4 violé (relecture explicite).
 - [ ] Les budgets de perf ne régressent pas de plus de 15 %.
@@ -317,3 +336,4 @@ flatpak-builder --user --install --force-clean build-dir packaging/flatpak/com.p
 | 2026-12-19 | **Implémentation v0.5** (publiée dans v0.2.0) : favicons réels (canal titre `fav:`, cache `favicons.json`, data URI validées), réordonnancement des onglets (`reorder_tab`), mode d'affichage `both`/`icon`/`title`, `on_new_window` → onglet adjacent/`end` (`link_open_position`), téléchargements maîtrisés par Rust (`on_download` → `pending` → Accepter/Refuser, règles domaine/extension, `download_auto_accept`, assainissement noms + collisions, `.plazm-part`, panneau Téléchargements, `AutomaticDownloads`), permissions par origine (`permissions.json`, `on_permission_request`, `permission:asked`, page réglages, indicateur), suggestions live (`live_suggest`, omnibox + nouvel onglet), nouvel onglet widgets grille libre 24 colonnes / URL personnalisée (`newtab_get`/`newtab_set`, météo opt-in `weather_fetch`), refonte visuelle Safari CSS + `prefers-reduced-motion`, i18n 11 langues, réglages rétro-compatibles ; ADR-015 | `src-tauri/src/{main.rs,store.rs}`, `src-tauri/dist/{index.html,newtab.html}`, `docs/{DECISIONS,PLAN}.md`, `AGENTS.md` | `cargo fmt --all --check` ; `cargo clippy --offline --all-targets -- -D warnings` ; `cargo test --offline` (**30 tests** : +12 : compat réglages, permissions, règles/modes téléchargement, cache favicons, origine, assainissement, collisions, base64/percent, data URI, parse suggestions) ; `cargo build --release --offline` ; CDP WebView2 sur l'exe release : widgets 6 rendus, réglages complets, `live_suggest` réel, permissions/règles CRUD, mode onglets, réordonnancement `[1,0]`, navigation + favicon Wikipedia (data URI) | binaire release reconstruit ; mémoire non re-mesurée (favicons en cache disque, téléchargements hors thread UI) |
 | 2026-12-19 | Plan v0.5 : ajout au plan de 7 fonctionnalités UI/UX/intégration (favicons réels + réordonnancement onglets avec mode icône seule réglable, liens `target="_blank"` → onglet adjacent style Safari, acceptation des téléchargements par défaut + auto-accept réglable, page nouvel onglet personnalisable + widgets grille libre drag & drop, suggestions de recherche en direct, permissions caméra/micro/USB, refonte visuelle Safari-like) ; architecture §2.3 (extensions `Engine`), modèle SQL (`favicons`, `download_rules`, `newtab_layout`, `newtab_settings`, `permissions`), risques R13–R16, tests, packaging, sécurité | `docs/PLAN.md`, `AGENTS.md` | aucun (documentation, relecture) | — |
 | 2026-12-19 | **Release v0.2.1** : suggestions du nouvel onglet au premier plan (`search-widget` z-index 60, `sug-box` 70), plein écran réel (état Rust `Inner.fullscreen`, chrome masqué, `content_bounds_full`, F11/Échap chrome + contenu via titre médié, `Ctrl+L` restaure), raccourcis du nouvel onglet Google seul par défaut avec logo SVG local + ajout/édition/suppression dans le widget + « Ajouter ce site aux raccourcis » via overlay du menu ⋯ (`shortcut_add`, `favicon_get`, événement `newtab:updated`), i18n 11 langues ; version bump 0.2.1, installateur NSIS `PlazmBrowser-0.2.1-setup.exe` (2 437 110 o, SHA-256 `6ee1f130…5d85099b`) publié dans GitHub Releases (`v0.2.1`, asset vérifié par téléchargement), `updates/latest.json` signé Ed25519 (`verify` → « Signature valide pour la version 0.2.1 »), install `/S` + lancement vérifiés (DisplayVersion 0.2.1, exe 8 680 448 o) ; ADR-015 complété | `src-tauri/src/main.rs`, `src-tauri/dist/{index.html,newtab.html}`, `src-tauri/{Cargo.toml,Cargo.lock,tauri.conf.json}`, `updates/latest.json`, `README.md`, `AGENTS.md`, `docs/{PLAN,DECISIONS}.md` | `cargo fmt --all` ; `cargo clippy --offline --all-targets -- -D warnings` ; `cargo test --offline` (**33 tests**, +3 : défaut Google, fusion/validation raccourcis, extraction icône) ; `cargo tauri build --bundles nsis` (2,32 Mio) ; CDP WebView2 : 8 suggestions au premier plan (`elementFromPoint` dans `.sug-box`), plein écran contenu 1536×864 puis retour 1280×728, menu ⋯ → overlay ajout → raccourci Exemple persisté et affiché, édition puis suppression, modale d'ajout | binaire 8,68 Mo ; pas de changement de perf attendu |
+| 2026-12-20 | **Release v0.2.2** : traduction complète et vérifiée des 11 langues (chrome, panneaux, toasts, erreurs backend via `errorText()`, infobulles, placeholders) ; correction d'un encodage `?` dans les nouvelles clés non-ASCII ; page « Nouvel onglet » pilotée par `settings.language` avec mise à jour à chaud via `settings:changed` ; tests-portes `i18n_index_covers_every_language_and_used_key` et `i18n_newtab_covers_every_language_and_used_key` ; règles i18n ajoutées dans `AGENTS.md` (§5, §7, §8, §10) ; bump 0.2.2, installateur NSIS `PlazmBrowser-0.2.2-setup.exe` (2 440 325 o, SHA-256 `c0b0c999…e3ee27`), `updates/latest.json` signé Ed25519 (`verify` → « Signature valide pour la version 0.2.2 »), install `/S` + lancement vérifiés (DisplayVersion 0.2.2, exe 8 684 544 o) | `src-tauri/dist/{index.html,newtab.html}`, `src-tauri/src/main.rs`, `src-tauri/{Cargo.toml,Cargo.lock,tauri.conf.json}`, `updates/latest.json`, `README.md`, `AGENTS.md`, `docs/{PLAN,DECISIONS}.md` | `cargo fmt --all --check` ; `cargo clippy --offline --all-targets -- -D warnings` ; `cargo test --offline` (**35 tests**, +2 tests-portes i18n) ; script UTF-8 `check_i18n.py` (0 problème, 0 `U+FFFD`) ; `scan_hardcoded.py` (0 chaîne suspecte en dur) ; CDP WebView2 en `ru` (chrome + nouvel onglet + `errorText` en cyrillique vérifié par points de code) ; `cargo tauri build --bundles nsis` (2,33 Mio) ; `sign_manifest sign/verify` ; install `/S` + lancement OK | binaire 8,68 Mo ; pas de changement de perf attendu |

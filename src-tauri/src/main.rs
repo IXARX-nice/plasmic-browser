@@ -2439,6 +2439,7 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::{BTreeMap, BTreeSet};
 
     #[test]
     fn normalize_keeps_explicit_urls() {
@@ -2648,5 +2649,173 @@ mod tests {
         assert!(extract_icon_href(data, &base).is_none());
         let empty = r#"<link rel="icon" href="">"#;
         assert!(extract_icon_href(empty, &base).is_none());
+    }
+
+    /* ---------- Parité i18n : 11 langues, mêmes clés, aucune clé utilisée absente ---------- */
+    fn matching_brace(src: &str, open: usize) -> usize {
+        let bytes = src.as_bytes();
+        let mut depth = 0usize;
+        let mut in_str = false;
+        let mut escape = false;
+        for (idx, &byte) in bytes.iter().enumerate().skip(open) {
+            let ch = byte as char;
+            if in_str {
+                if escape {
+                    escape = false;
+                } else if ch == '\\' {
+                    escape = true;
+                } else if ch == '"' {
+                    in_str = false;
+                }
+            } else if ch == '"' {
+                in_str = true;
+            } else if ch == '{' {
+                depth += 1;
+            } else if ch == '}' {
+                depth -= 1;
+                if depth == 0 {
+                    return idx;
+                }
+            }
+        }
+        panic!("accolade i18n non fermée");
+    }
+
+    fn js_block<'a>(src: &'a str, marker: &str) -> &'a str {
+        let start = src.find(marker).expect("marqueur i18n absent");
+        let open = start + src[start..].find('{').expect("accolade i18n absente");
+        let end = matching_brace(src, open);
+        &src[open..=end]
+    }
+
+    fn js_keys(body: &str) -> BTreeSet<String> {
+        let bytes = body.as_bytes();
+        let mut keys = BTreeSet::new();
+        let mut i = 0;
+        while i < bytes.len() {
+            let ch = bytes[i] as char;
+            if ch == '"' {
+                let start = i + 1;
+                let mut j = start;
+                let mut escape = false;
+                while j < bytes.len() {
+                    let c = bytes[j] as char;
+                    if escape {
+                        escape = false;
+                    } else if c == '\\' {
+                        escape = true;
+                    } else if c == '"' {
+                        break;
+                    }
+                    j += 1;
+                }
+                let mut k = j + 1;
+                while k < bytes.len() && (bytes[k] as char).is_whitespace() {
+                    k += 1;
+                }
+                if k < bytes.len() && bytes[k] == b':' {
+                    keys.insert(body[start..j].to_string());
+                }
+                i = j + 1;
+            } else if ch.is_ascii_alphabetic() || ch == '_' {
+                let start = i;
+                let mut j = i;
+                while j < bytes.len()
+                    && ((bytes[j] as char).is_ascii_alphanumeric() || bytes[j] == b'_')
+                {
+                    j += 1;
+                }
+                let mut k = j;
+                while k < bytes.len() && (bytes[k] as char).is_whitespace() {
+                    k += 1;
+                }
+                if k < bytes.len() && bytes[k] == b':' {
+                    keys.insert(body[start..j].to_string());
+                }
+                i = j;
+            } else {
+                i += 1;
+            }
+        }
+        keys
+    }
+
+    fn js_languages(block: &str) -> BTreeMap<String, BTreeSet<String>> {
+        let bytes = block.as_bytes();
+        let mut langs = BTreeMap::new();
+        let mut i = 1;
+        while i + 3 < bytes.len() {
+            if bytes[i].is_ascii_lowercase()
+                && bytes[i + 1].is_ascii_lowercase()
+                && bytes[i + 2] == b':'
+                && bytes[i + 3] == b'{'
+            {
+                let code = &block[i..i + 2];
+                let end = matching_brace(block, i + 3);
+                langs.insert(code.to_string(), js_keys(&block[i + 4..end]));
+                i = end + 1;
+            } else {
+                i += 1;
+            }
+        }
+        langs
+    }
+
+    fn literal_t_keys(src: &str, prefix: &str) -> BTreeSet<String> {
+        let mut out = BTreeSet::new();
+        let mut from = 0;
+        while let Some(pos) = src[from..].find(prefix) {
+            let abs = from + pos;
+            let boundary_ok = abs == 0 || {
+                let prev = src.as_bytes()[abs - 1] as char;
+                !prev.is_ascii_alphanumeric() && prev != '_'
+            };
+            let start = abs + prefix.len();
+            if boundary_ok && let Some(end) = src[start..].find('"') {
+                out.insert(src[start..start + end].to_string());
+            }
+            from = start;
+        }
+        out
+    }
+
+    fn assert_same_keys(name: &str, langs: &BTreeMap<String, BTreeSet<String>>) {
+        assert_eq!(langs.len(), 11, "{name} : 11 langues attendues");
+        let en = langs.get("en").expect("langue en");
+        for (lang, keys) in langs {
+            assert_eq!(keys, en, "{name} : clés différentes pour {lang}");
+        }
+    }
+
+    #[test]
+    fn i18n_index_covers_every_language_and_used_key() {
+        let src = include_str!("../dist/index.html");
+        let base = js_block(src, "const I18N = {");
+        let extra = js_block(src, "const I18N_EXTRA = {");
+        let base_langs = js_languages(base);
+        let extra_langs = js_languages(extra);
+        assert_same_keys("index I18N", &base_langs);
+        assert_same_keys("index I18N_EXTRA", &extra_langs);
+        let mut en = base_langs["en"].clone();
+        en.extend(extra_langs["en"].iter().cloned());
+        for key in literal_t_keys(src, "t(\"") {
+            if key.ends_with('.') {
+                continue; // clé dynamique, ex. t("downloads." + state)
+            }
+            assert!(en.contains(&key), "clé t() absente des traductions : {key}");
+        }
+    }
+
+    #[test]
+    fn i18n_newtab_covers_every_language_and_used_key() {
+        let src = include_str!("../dist/newtab.html");
+        let langs = js_languages(js_block(src, "const T = {"));
+        assert_same_keys("newtab T", &langs);
+        for key in literal_t_keys(src, "tr(\"") {
+            assert!(
+                langs["en"].contains(&key),
+                "clé tr() absente des traductions : {key}"
+            );
+        }
     }
 }
