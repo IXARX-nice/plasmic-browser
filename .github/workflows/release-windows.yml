@@ -1,0 +1,104 @@
+name: Release Windows (NSIS)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag existant à builder et attacher (ex: v0.2.2)'
+        required: true
+        default: 'v0.2.2'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: src-tauri
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install pinned Tauri CLI (2.13.0)
+        run: |
+          if (-not (Get-Command cargo-tauri -ErrorAction SilentlyContinue)) {
+            cargo install tauri-cli --version "=2.13.0" --locked
+          }
+          cargo tauri --version
+
+      - name: Format, Clippy, and Tests
+        run: |
+          cargo fmt --all --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+
+      - name: Build NSIS installer
+        run: cargo tauri build --bundles nsis
+
+      - name: Prepare installer asset & SHA-256
+        id: asset
+        run: |
+          $conf = Get-Content -Raw tauri.conf.json | ConvertFrom-Json
+          $version = $conf.version
+          $tag = if ("${{ inputs.tag }}" -ne "") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $src = Get-ChildItem "target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if (-not $src) {
+            throw "Installateur NSIS introuvable dans target/release/bundle/nsis/"
+          }
+          $outName = "PlazmBrowser-$version-setup.exe"
+          $outPath = Join-Path (Split-Path $src.FullName -Parent) $outName
+          Copy-Item $src.FullName $outPath -Force
+          $hash = (Get-FileHash $outPath -Algorithm SHA256).Hash.ToLower()
+          $size = (Get-Item $outPath).Length
+          "$hash  $outName" | Out-File -FilePath "$outPath.sha256" -Encoding ascii -NoNewline
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "name=$outName" >> $env:GITHUB_OUTPUT
+          "path=$outPath" >> $env:GITHUB_OUTPUT
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
+          "size=$size" >> $env:GITHUB_OUTPUT
+          Write-Host "Prepared $outName ($size bytes, SHA-256: $hash)"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.asset.outputs.name }}
+          path: |
+            src-tauri/target/release/bundle/nsis/${{ steps.asset.outputs.name }}
+            src-tauri/target/release/bundle/nsis/${{ steps.asset.outputs.name }}.sha256
+
+      - name: Attach installer to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ steps.asset.outputs.tag }}"
+          $exe = "${{ steps.asset.outputs.path }}"
+          $shaFile = "$exe.sha256"
+          $exists = $false
+          gh release view $tag --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) { $exists = $true }
+          if (-not $exists) {
+            gh release create $tag --repo "${{ github.repository }}" --title "Plazm Browser $tag" --notes "Release Windows construite automatiquement via GitHub Actions."
+          }
+          gh release upload $tag $exe $shaFile --repo "${{ github.repository }}" --clobber
+          Write-Host "Uploaded to release $tag (SHA-256: ${{ steps.asset.outputs.sha256 }}, size: ${{ steps.asset.outputs.size }})"

@@ -114,7 +114,7 @@ Ne jamais marquer une tâche terminée sans preuve (test, mesure, capture).
 │  └─ release-*.png          captures de référence (PrintWindow)
 ├─ packaging/flatpak/        ⏳ Phase 4
 ├─ bench/                    ⏳ scripts de mesure
-└─ .github/workflows/        ⏳ CI (release + publication du manifeste OTA)
+└─ .github/workflows/        ✅ CI release Windows NSIS (`release-windows.yml`, signature OTA manuelle)
 ```
 
 ---
@@ -161,6 +161,15 @@ Ces règles ne se négocient pas sans un ADR qui les remplace.
     date, notes, URL, SHA-256 et taille). La clé privée n'est **jamais** dans le
     dépôt ; le dépôt peut rester public sans permettre à un tiers de publier une
     mise à jour.
+14. **Traduction obligatoire dans les 11 langues (`en`, `fr`, `ru`, `it`, `es`, `de`, `pt`, `pl`, `tr`, `zh`, `ja`).**
+    Toute chaîne visible de l'interface (chrome `index.html`, page `newtab.html`,
+    onglets, modales, menus, toasts, infobulles `title`, `aria-label`,
+    `document.title`, noms de thèmes, libellés dynamiques de permissions et de
+    téléchargements, formats de dates/heures) **doit** passer par `I18N`/`I18N_EXTRA`/`T`
+    et exister dans **chacune** des 11 langues dès le commit qui l'introduit.
+    Aucun texte codé en dur n'est autorisé ; `newtab.html` doit suivre
+    `settings.language` (jamais seulement `navigator.language`) et réagir à
+    `settings:changed`.
 
 ---
 
@@ -208,7 +217,8 @@ Ces règles ne se négocient pas sans un ADR qui les remplace.
 - Jamais de secret, de binaire de build ou de base SQLite dans le dépôt.
 
 ### Interface
-- Français par défaut, anglais en second ; toutes les chaînes passent par l'i18n.
+- Français par défaut, mais **toutes les 11 langues** (`en`, `fr`, `ru`, `it`, `es`, `de`, `pt`, `pl`, `tr`, `zh`, `ja`) sont obligatoires à parité stricte : aucune nouvelle chaîne ne peut être fusionnée tant qu'elle manque dans une langue (repli `en` uniquement en filet de sécurité runtime).
+- Les dates/heures (`toLocaleString`, `toLocaleTimeString`, `toLocaleDateString`) doivent utiliser la locale correspondant à `settings.language`.
 - Raccourcis : Ctrl+T, Ctrl+W, Ctrl+Shift+T, Ctrl+L, Ctrl+R, Ctrl+Shift+R,
   Ctrl+Tab, Ctrl+1..9, Ctrl+D, Ctrl+Shift+A (recherche d'onglets), Ctrl+F,
   Ctrl+Shift+P (palette), Ctrl+, (réglages), F11 (plein écran), Alt+←/→.
@@ -295,6 +305,7 @@ flatpak-builder --user --install --force-clean build-dir packaging/flatpak/com.p
 | CSP sans `'unsafe-inline'` | chrome ou page nouvel onglet blanche | CSP explicite avec `'unsafe-inline'` pour le chrome local uniquement ; durcir par hash en Phase 2 |
 | `withGlobalTauri: true` | `window.__TAURI__` présent dans le HTML local | acceptable pour le chrome et `newtab.html` (code local) ; ne jamais charger de page distante dans le chrome |
 | OTA vérifiée par SHA-256 seul | manifeste compromis = exécution arbitraire | signature Ed25519 du manifeste (clé privée hors dépôt, clé publique dans `ota.rs`, invariant §4.13), vérifiée avant comparaison de version ; Authenticode + signature de code en Phase 4 |
+| `newtab.html` figé sur `navigator.language` / chaînes codées en dur | page nouvel onglet, thèmes, boîte de téléchargement, dates ou toasts permissions non traduits quand l'utilisateur change de langue (ex. russe) | toujours lire `settings.language` + écouter `settings:changed`, bannir toute chaîne visible hors `I18N`/`I18N_EXTRA`/`T`, passer la locale à `toLocaleString`, traduire `p.kind` via `t("perm." + p.kind)` (invariant §4.14) |
 
 ---
 
@@ -322,6 +333,7 @@ flatpak-builder --user --install --force-clean build-dir packaging/flatpak/com.p
 - [ ] Toute chaîne visible existe dans les 11 langues (`cargo test i18n`).
 - [ ] `cargo fmt`, `clippy -D warnings`, `cargo test`, `npm run check` passent.
 - [ ] Aucun invariant de §4 violé (relecture explicite).
+- [ ] Toutes les chaînes d'interface existent dans les 11 langues (`index.html` et `newtab.html`), sans texte visible codé en dur (parité vérifiée).
 - [ ] Les budgets de perf ne régressent pas de plus de 15 %.
 - [ ] `AGENTS.md` §11 mis à jour, ADR/plan/recherche corrigés si nécessaire.
 - [ ] Testé manuellement sur au moins un OS, avec la manipulation décrite dans le journal.
