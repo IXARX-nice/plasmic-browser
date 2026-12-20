@@ -653,3 +653,13 @@ modules:
 - Faut-il un mode « Safari-like » strict (barre unifiée, onglets compacts) ou une UI
   configurable dès la v1 ?
 - Contrainte de distribution : Flathub public, ou bundle `.flatpak` privé ?
+
+### Décisions acquises (2026-12-20, refonte visuelle Material 3)
+
+- **Langage visuel** : Material 3 / Google Workspace (ADR-016) — canvas `#F8FAFD`,
+  cartes blanches rayon 24, accent `#0B57D0`, champs outlined, CTA pilule,
+  snackbar sombre ; les 15 thèmes et le réglage `safari_visual_refresh` restent
+  disponibles.
+- **Surfaces couvertes** : onboarding (carte 560 px, barre d'étape, aides
+  traduites), chrome (onglets 40 px + barre d'outils 52 px), panneaux (feuilles
+  rayon 28), page « Nouvel onglet » (recherche pilule, widgets, panneaux, modale).

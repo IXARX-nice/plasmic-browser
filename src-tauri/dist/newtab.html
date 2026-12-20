@@ -7,111 +7,149 @@
 <title>Plazm Browser</title>
 <style>
 :root{
-  --bg:#eef0f4; --bg2:#f7f8fa; --panel:#ffffff; --fg:#15181d; --dim:#6a7280;
-  --line:rgba(15,20,30,.10); --accent:#3b6ef5; --accent-fg:#fff; --hover:rgba(15,20,30,.06);
-  --field:#ffffff; --shadow:0 16px 44px rgba(15,20,30,.14);
-  --glass:rgba(255,255,255,.72);
+  --font:"Plus Jakarta Sans","Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;
+  --r-xs:8px; --r-sm:12px; --r-md:16px; --r-lg:24px; --r-xl:28px; --pill:9999px;
+  --elev-1:0 1px 2px rgba(31,31,31,.10),0 1px 3px 1px rgba(31,31,31,.06);
+  --elev-2:0 1px 2px rgba(31,31,31,.10),0 2px 6px 2px rgba(31,31,31,.08);
+  --elev-3:0 4px 8px 3px rgba(31,31,31,.08),0 1px 3px rgba(31,31,31,.14);
+  --ok-fg:#146C2E; --ok-bg:#C4EED0;
+  --warn-fg:#7A4F01; --warn-bg:#FEEFC3;
+  --err-fg:#B3261E; --err-bg:#F9DEDC;
+  /* Thème clair (Google M3) */
+  --bg:#F8FAFD; --bg2:#F0F4F9; --panel:#FFFFFF; --fg:#1F1F1F; --dim:#444746;
+  --line:#C4C7C5; --hairline:#E1E3E1; --accent:#0B57D0; --accent-fg:#FFFFFF;
+  --accent-soft:#D3E3FD; --accent-soft-fg:#041E49;
+  --hover:rgba(31,31,31,.06); --field:#EDF2FA;
+  --shadow:var(--elev-3);
+  --glass:#FFFFFF;
 }
 [data-theme="dark"]{
-  --bg:#15171c; --bg2:#1a1d23; --panel:#22262e; --fg:#eef1f6; --dim:#9aa4b4;
-  --line:rgba(255,255,255,.10); --accent:#5b8cff; --accent-fg:#08101f; --hover:rgba(255,255,255,.08);
-  --field:#2a2f38; --shadow:0 16px 50px rgba(0,0,0,.5);
-  --glass:rgba(34,38,46,.72);
+  --bg:#131314; --bg2:#1E1F20; --panel:#1E1F20; --fg:#E3E3E3; --dim:#C4C7C5;
+  --line:#444746; --hairline:#444746; --accent:#A8C7FA; --accent-fg:#041E49;
+  --accent-soft:#004A77; --accent-soft-fg:#C2E7FF;
+  --hover:rgba(227,227,227,.08); --field:#282A2C;
+  --shadow:0 4px 12px rgba(0,0,0,.5);
+  --glass:#1E1F20;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{
-  font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;
-  background:
-    radial-gradient(900px 520px at 18% 6%, rgba(91,140,255,.16), transparent 62%),
-    radial-gradient(800px 520px at 84% 88%, rgba(168,85,247,.14), transparent 62%),
-    linear-gradient(180deg,var(--bg2),var(--bg));
+  font-family:var(--font);
+  background:var(--bg);
   color:var(--fg); user-select:none; min-height:100vh;
+  font-size:13px; line-height:1.45;
   -webkit-font-smoothing:antialiased; overflow-x:hidden;
 }
-.topbar{display:flex;align-items:center;justify-content:center;gap:10px;padding:22px 16px 4px;max-width:1180px;margin:0 auto;position:relative}
-.brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+::selection{background:var(--accent-soft);color:var(--accent-soft-fg)}
+
+.topbar{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px 68px 6px;max-width:1180px;margin:0 auto;position:relative;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;letter-spacing:-.01em}
 .orb{
-  width:34px;height:34px;border-radius:50%;position:relative;flex:none;
-  background:conic-gradient(from 0deg,#7c5cff,#2f6bff,#00d4ff,#a855f7,#ff5c8a,#7c5cff);
-  animation:spin 18s linear infinite; box-shadow:0 0 22px rgba(100,130,255,.45);
+  width:28px;height:28px;border-radius:9px;position:relative;flex:none;
+  background:conic-gradient(from 210deg,#4285F4,#34A853,#FBBC05,#EA4335,#4285F4);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);
 }
-.orb::after{content:"";position:absolute;inset:18%;border-radius:50%;background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.85),rgba(255,255,255,0) 44%);mix-blend-mode:screen;opacity:.7}
+.orb::after{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--bg)}
 #gear{
-  position:absolute;right:16px;top:24px;width:34px;height:34px;border-radius:999px;
-  border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(18px);color:var(--fg);
+  position:absolute;right:18px;top:14px;width:40px;height:40px;border-radius:var(--pill);
+  border:0;background:transparent;color:var(--dim);
   display:grid;place-items:center;cursor:pointer;font-size:16px;
+  transition:background .15s,color .15s;
 }
-#gear:hover{background:var(--hover)}
-#stage{position:relative;width:min(1120px,calc(100vw - 28px));margin:18px auto 40px;min-height:560px}
+#gear:hover{background:var(--hover);color:var(--fg)}
+#gear:focus-visible,.btn:focus-visible,.tile:focus-visible,#close-panel:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+#stage{position:relative;width:min(1120px,calc(100vw - 32px));margin:10px auto 48px;min-height:560px}
 .widget{
-  position:absolute;background:var(--glass);border:1px solid var(--line);border-radius:18px;
-  box-shadow:var(--shadow);backdrop-filter:blur(20px) saturate(1.3);padding:14px 16px;
+  position:absolute;background:var(--panel);border:1px solid var(--hairline);border-radius:var(--r-lg);
+  box-shadow:none;backdrop-filter:none;padding:14px 16px;
   display:flex;flex-direction:column;overflow:hidden;min-width:0;
-  animation:rise .35s cubic-bezier(.2,.8,.2,1) both; transition:box-shadow .15s ease;
+  animation:rise .3s cubic-bezier(.2,.8,.2,1) both;
+  transition:box-shadow .15s ease,border-color .15s ease;
 }
-.widget.dragging{opacity:.86;box-shadow:0 22px 60px rgba(0,0,0,.28);z-index:30}
-.widget-head{display:flex;align-items:center;gap:8px;cursor:grab;margin:-4px 0 8px;flex:none;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.widget:hover{box-shadow:var(--elev-1)}
+.widget.dragging{opacity:.9;box-shadow:var(--elev-3);z-index:30;border-color:var(--accent)}
+.widget-head{display:flex;align-items:center;gap:8px;cursor:grab;margin:-4px 0 6px;flex:none;color:var(--dim);font-size:12px;font-weight:600;letter-spacing:.02em}
 .widget-head:active{cursor:grabbing}
 .widget-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.resize{position:absolute;right:4px;bottom:4px;width:16px;height:16px;cursor:nwse-resize;opacity:.55;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);border-radius:0 0 7px 0}
-.widget-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.resize{position:absolute;right:6px;bottom:6px;width:16px;height:16px;cursor:nwse-resize;opacity:.45;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);border-radius:0 0 7px 0}
+.widget-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}
+
 .widget.search-widget{background:transparent;border:0;box-shadow:none;backdrop-filter:none;padding:0;overflow:visible;z-index:60}
-form.search{display:flex;align-items:center;gap:8px;height:48px;padding:0 8px 0 18px;background:var(--panel);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow)}
-form.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px rgba(91,140,255,.18),var(--shadow)}
+.widget.search-widget:hover{box-shadow:none}
+form.search{
+  display:flex;align-items:center;gap:10px;height:56px;padding:0 8px 0 20px;
+  background:var(--panel);border:1px solid var(--hairline);border-radius:var(--pill);
+  box-shadow:var(--elev-1);transition:box-shadow .18s,border-color .18s;
+}
+form.search:focus-within{border-color:transparent;box-shadow:0 0 0 2px var(--accent),var(--elev-2)}
 form.search svg{color:var(--dim);flex:none}
 .search input{flex:1;border:0;outline:none;background:transparent;color:var(--fg);font:inherit;font-size:15px;user-select:text;min-width:0}
 .search input::placeholder{color:var(--dim)}
-.search button[type=submit]{height:34px;padding:0 16px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-fg);font:inherit;font-weight:600;cursor:pointer}
-.sug-box{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:5px;z-index:70;display:none;max-height:280px;overflow:auto}
+.search button[type=submit]{height:40px;padding:0 22px;border:0;border-radius:var(--pill);background:var(--accent);color:var(--accent-fg);font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:filter .15s}
+.search button[type=submit]:hover{filter:brightness(1.06)}
+
+.sug-box{position:absolute;left:0;right:0;top:calc(100% + 8px);background:var(--panel);border:1px solid var(--hairline);border-radius:var(--r-md);box-shadow:var(--elev-3);padding:8px;z-index:70;display:none;max-height:300px;overflow:auto}
 .sug-box.open{display:block}
-.sug-item{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--fg);padding:9px 11px;border-radius:9px;text-align:left;font:inherit;font-size:13.5px;cursor:pointer}
+.sug-item{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;color:var(--fg);padding:10px 12px;border-radius:var(--r-sm);text-align:left;font:inherit;font-size:14px;cursor:pointer}
 .sug-item:hover,.sug-item.sel{background:var(--hover)}
 .sug-item .arrow{color:var(--dim);flex:none}
-.clock-time{font-size:40px;font-weight:650;letter-spacing:-.03em;line-height:1}
-.clock-date{color:var(--dim);font-size:13px}
-.shortcuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;overflow:auto;align-content:start}
+
+.clock-time{font-size:36px;font-weight:600;letter-spacing:-.03em;line-height:1}
+.clock-date{color:var(--dim);font-size:12.5px}
+.shortcuts{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;overflow-y:auto;overflow-x:hidden;align-content:start}
 .tile-cell{position:relative;min-width:0}
-a.tile,button.tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:12px;text-decoration:none;color:var(--fg);font-size:11.5px;border:1px solid transparent;background:transparent;font:inherit;cursor:pointer;width:100%;transition:background .15s,border-color .15s,transform .15s}
-a.tile:hover,button.tile:hover{background:var(--hover);border-color:var(--line);transform:translateY(-1px)}
+a.tile,button.tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px;border-radius:var(--r-md);text-decoration:none;color:var(--fg);font-size:12px;border:0;background:transparent;font:inherit;cursor:pointer;width:100%;transition:background .15s}
+a.tile:hover,button.tile:hover{background:var(--hover)}
 .tile-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tile-actions{position:absolute;top:1px;right:1px;display:flex;gap:2px;opacity:0;transition:opacity .12s}
+.tile-actions{position:absolute;top:2px;right:2px;display:flex;gap:2px;opacity:0;transition:opacity .12s}
 .tile-cell:hover .tile-actions,.tile-cell:focus-within .tile-actions{opacity:1}
-.tile-act{width:20px;height:20px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:11px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.14)}
+.tile-act{width:24px;height:24px;border-radius:var(--pill);border:1px solid var(--hairline);background:var(--panel);color:var(--fg);font-size:12px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:var(--elev-1)}
 .tile-act:hover{background:var(--hover)}
-.tile-act.del:hover{color:#e5484d;border-color:#e5484d}
-.dot{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.18);flex:none;overflow:hidden}
-.dot img{width:20px;height:20px;object-fit:contain;display:block}
-.dot.google{background:#fff;border:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.10)}
-.dot.google svg{width:22px;height:22px;display:block}
-.dot.add{background:transparent;color:var(--dim);border:1.5px dashed var(--line);box-shadow:none;font-size:20px;font-weight:400}
-.modal{position:fixed;inset:0;background:rgba(10,14,22,.34);backdrop-filter:blur(5px);z-index:95;display:none;align-items:center;justify-content:center;padding:18px}
+.tile-act.del:hover{color:var(--err-fg);border-color:var(--err-fg)}
+.dot{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:600;font-size:16px;color:#fff;box-shadow:none;flex:none;overflow:hidden}
+.dot img{width:24px;height:24px;object-fit:contain;display:block}
+.dot.google{background:#fff;border:1px solid var(--hairline);box-shadow:none}
+.dot.google svg{width:24px;height:24px;display:block}
+.dot.add{background:transparent;color:var(--dim);border:1.5px dashed var(--line);box-shadow:none;font-size:22px;font-weight:400}
+
+.modal{position:fixed;inset:0;background:rgba(31,31,31,.32);backdrop-filter:blur(2px);z-index:95;display:none;align-items:center;justify-content:center;padding:20px}
 .modal.open{display:flex}
-.sc-field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;font-size:12px;color:var(--dim)}
-.sc-field input{height:36px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg);padding:0 10px;outline:none;font:inherit;font-size:13px;user-select:text}
-.sc-field input:focus{border-color:var(--accent)}
-.note{flex:1;width:100%;border:0;outline:none;resize:none;background:transparent;color:var(--fg);font:inherit;font-size:13.5px;line-height:1.5;user-select:text;min-height:0}
-.quote-text{font-size:15px;line-height:1.5;font-style:italic;flex:1;display:flex;align-items:center}
-.quote-author{color:var(--dim);font-size:12px;text-align:right}
-.weather-row{display:flex;gap:6px}
-.weather-row input{flex:1;min-width:0;height:32px;border:1px solid var(--line);background:var(--field);color:var(--fg);border-radius:999px;padding:0 12px;outline:none;font:inherit;font-size:12.5px;user-select:text}
-.weather-row button{height:32px;padding:0 12px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-fg);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.sc-field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;font-size:12px;color:var(--dim)}
+.sc-field input{height:48px;border-radius:var(--r-xs);border:1px solid color-mix(in srgb,var(--dim) 65%, transparent);background:transparent;color:var(--fg);padding:0 14px;outline:none;font:inherit;font-size:14px;user-select:text;transition:border-color .15s,box-shadow .15s}
+.sc-field input:focus{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.note{flex:1;width:100%;border:0;outline:none;resize:none;background:transparent;color:var(--fg);font:inherit;font-size:14px;line-height:1.55;user-select:text;min-height:0}
+.note::placeholder{color:var(--dim)}
+.quote-text{font-size:13.5px;line-height:1.45;font-style:normal;flex:1;display:flex;align-items:center;color:var(--fg)}
+.quote-author{color:var(--dim);font-size:11.5px;text-align:right}
+.weather-row{display:flex;gap:8px}
+.weather-row input{flex:1;min-width:0;height:40px;border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:var(--pill);padding:0 16px;outline:none;font:inherit;font-size:13px;user-select:text}
+.weather-row input:focus{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.weather-row button{height:40px;padding:0 18px;border:0;border-radius:var(--pill);background:var(--accent);color:var(--accent-fg);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .weather-now{margin-top:auto;display:flex;align-items:baseline;gap:10px}
-.weather-temp{font-size:34px;font-weight:650;letter-spacing:-.02em}
-.weather-city{color:var(--dim);font-size:12.5px}
-.weather-hint{color:var(--dim);font-size:12px;line-height:1.45}
-#panels{position:fixed;inset:0;background:rgba(10,14,22,.32);backdrop-filter:blur(4px);z-index:80;display:none;align-items:flex-start;justify-content:center;padding:70px 16px}
+.weather-temp{font-size:38px;font-weight:600;letter-spacing:-.02em}
+.weather-city{color:var(--dim);font-size:13px}
+.weather-hint{color:var(--dim);font-size:12.5px;line-height:1.5}
+
+#panels{position:fixed;inset:0;background:rgba(31,31,31,.32);backdrop-filter:blur(2px);z-index:80;display:none;align-items:flex-start;justify-content:center;padding:76px 20px}
 #panels.open{display:flex}
-.panel-card{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:18px;animation:rise .2s ease both}
-.panel-card h2{margin:0 0 12px;font-size:15px}
-.wrow{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13px}
+.panel-card{width:min(440px,100%);background:var(--panel);border:0;border-radius:var(--r-xl);box-shadow:var(--elev-3);padding:24px;animation:rise .2s cubic-bezier(.2,.8,.2,1) both}
+.panel-card h2{margin:0 0 16px;font-size:20px;font-weight:500}
+.wrow{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--hairline);font-size:14px}
 .wrow:last-of-type{border-bottom:0}
-.wrow input{accent-color:var(--accent);width:16px;height:16px}
-.panel-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
-.btn{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;font:inherit}
+.wrow input{accent-color:var(--accent);width:18px;height:18px}
+.panel-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.btn{height:40px;padding:0 24px;border-radius:var(--pill);border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;font:inherit;font-size:13.5px;font-weight:500;transition:background .15s}
 .btn:hover{background:var(--hover)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.btn.primary:hover{filter:brightness(1.05)}
 .hidden{display:none!important}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:var(--dim)}
+
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
@@ -120,7 +158,7 @@ a.tile:hover,button.tile:hover{background:var(--hover);border-color:var(--line);
 <body>
 <div class="topbar">
   <div class="brand"><div class="orb"></div><span>Plazm Browser</span></div>
-  <button id="gear" title="">⚙</button>
+  <button id="gear" title=""><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08A1.7 1.7 0 0 0 10 2.99V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08c.24.6.82 1 1.47 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03z"/></svg></button>
 </div>
 <div id="stage"></div>
 <div id="panels">
@@ -146,17 +184,28 @@ a.tile:hover,button.tile:hover{background:var(--hover);border-color:var(--line);
 </div>
 <script>
 const T = {
-  en:{search:"Search the web",go:"Search",widgets:"Widgets",close:"Close",reset:"Reset layout",clock:"Clock",shortcuts:"Shortcuts",notes:"Notes",weather:"Weather",quote:"Quote",city:"City",get:"Show",weatherHint:"Opt-in: sends only this city name to Open-Meteo when you click Show.",quoteText:"Simple things should be simple, complex things should be possible.",quoteAuthor:"Alan Kay",suggestions:"Suggestions",noSug:"No suggestions",addShortcut:"Add shortcut",editShortcut:"Edit shortcut",name:"Name",address:"Address",save:"Save",cancel:"Cancel",del:"Delete",add:"Add",edit:"Edit",remove:"Remove",tabTitle:"New tab",weatherError:"Weather unavailable."},
-  fr:{search:"Rechercher sur le web",go:"Rechercher",widgets:"Widgets",close:"Fermer",reset:"Réinitialiser",clock:"Horloge",shortcuts:"Raccourcis",notes:"Notes",weather:"Météo",quote:"Citation",city:"Ville",get:"Afficher",weatherHint:"Opt-in : seul le nom de la ville est envoyé à Open-Meteo quand vous cliquez sur Afficher.",quoteText:"Les choses simples doivent être simples, les choses complexes doivent être possibles.",quoteAuthor:"Alan Kay",suggestions:"Suggestions",noSug:"Aucune suggestion",addShortcut:"Ajouter un raccourci",editShortcut:"Modifier le raccourci",name:"Nom",address:"Adresse",save:"Enregistrer",cancel:"Annuler",del:"Supprimer",add:"Ajouter",edit:"Modifier",remove:"Retirer",tabTitle:"Nouvel onglet",weatherError:"Météo indisponible."},
-  ru:{search:"Поиск в интернете",go:"Найти",widgets:"Виджеты",close:"Закрыть",reset:"Сбросить",clock:"Часы",shortcuts:"Ярлыки",notes:"Заметки",weather:"Погода",quote:"Цитата",city:"Город",get:"Показать",weatherHint:"Только название города отправляется в Open-Meteo по нажатию.",quoteText:"Простое должно быть простым, сложное — возможным.",quoteAuthor:"Алан Кэй",suggestions:"Подсказки",noSug:"Нет подсказок",addShortcut:"Добавить ярлык",editShortcut:"Изменить ярлык",name:"Название",address:"Адрес",save:"Сохранить",cancel:"Отмена",del:"Удалить",add:"Добавить",edit:"Изменить",remove:"Убрать",tabTitle:"Новая вкладка",weatherError:"Погода недоступна."},
-  it:{search:"Cerca sul web",go:"Cerca",widgets:"Widget",close:"Chiudi",reset:"Reimposta",clock:"Orologio",shortcuts:"Scorciatoie",notes:"Note",weather:"Meteo",quote:"Citazione",city:"Città",get:"Mostra",weatherHint:"Solo il nome della città viene inviato a Open-Meteo.",quoteText:"Le cose semplici dovrebbero essere semplici, quelle complesse possibili.",quoteAuthor:"Alan Kay",suggestions:"Suggerimenti",noSug:"Nessun suggerimento",addShortcut:"Aggiungi scorciatoia",editShortcut:"Modifica scorciatoia",name:"Nome",address:"Indirizzo",save:"Salva",cancel:"Annulla",del:"Elimina",add:"Aggiungi",edit:"Modifica",remove:"Rimuovi",tabTitle:"Nuova scheda",weatherError:"Meteo non disponibile."},
-  es:{search:"Buscar en la web",go:"Buscar",widgets:"Widgets",close:"Cerrar",reset:"Restablecer",clock:"Reloj",shortcuts:"Accesos",notes:"Notas",weather:"Clima",quote:"Cita",city:"Ciudad",get:"Mostrar",weatherHint:"Solo el nombre de la ciudad se envía a Open-Meteo.",quoteText:"Lo simple debe ser simple, lo complejo debe ser posible.",quoteAuthor:"Alan Kay",suggestions:"Sugerencias",noSug:"Sin sugerencias",addShortcut:"Añadir acceso",editShortcut:"Editar acceso",name:"Nombre",address:"Dirección",save:"Guardar",cancel:"Cancelar",del:"Eliminar",add:"Añadir",edit:"Editar",remove:"Quitar",tabTitle:"Nueva pestaña",weatherError:"Clima no disponible."},
-  de:{search:"Im Web suchen",go:"Suchen",widgets:"Widgets",close:"Schließen",reset:"Zurücksetzen",clock:"Uhr",shortcuts:"Verknüpfungen",notes:"Notizen",weather:"Wetter",quote:"Zitat",city:"Stadt",get:"Anzeigen",weatherHint:"Nur der Städtename wird an Open-Meteo gesendet.",quoteText:"Einfaches sollte einfach sein, Komplexes möglich.",quoteAuthor:"Alan Kay",suggestions:"Vorschläge",noSug:"Keine Vorschläge",addShortcut:"Verknüpfung hinzufügen",editShortcut:"Verknüpfung bearbeiten",name:"Name",address:"Adresse",save:"Speichern",cancel:"Abbrechen",del:"Löschen",add:"Hinzufügen",edit:"Bearbeiten",remove:"Entfernen",tabTitle:"Neuer Tab",weatherError:"Wetter nicht verfügbar."},
-  pt:{search:"Pesquisar na web",go:"Pesquisar",widgets:"Widgets",close:"Fechar",reset:"Redefinir",clock:"Relógio",shortcuts:"Atalhos",notes:"Notas",weather:"Clima",quote:"Citação",city:"Cidade",get:"Mostrar",weatherHint:"Apenas o nome da cidade é enviado ao Open-Meteo.",quoteText:"O simples deve ser simples, o complexo possível.",quoteAuthor:"Alan Kay",suggestions:"Sugestões",noSug:"Sem sugestões",addShortcut:"Adicionar atalho",editShortcut:"Editar atalho",name:"Nome",address:"Endereço",save:"Salvar",cancel:"Cancelar",del:"Excluir",add:"Adicionar",edit:"Editar",remove:"Remover",tabTitle:"Nova aba",weatherError:"Clima indisponível."},
-  pl:{search:"Szukaj w sieci",go:"Szukaj",widgets:"Widżety",close:"Zamknij",reset:"Resetuj",clock:"Zegar",shortcuts:"Skróty",notes:"Notatki",weather:"Pogoda",quote:"Cytat",city:"Miasto",get:"Pokaż",weatherHint:"Do Open-Meteo wysyłana jest tylko nazwa miasta.",quoteText:"Proste rzeczy powinny być proste, złożone możliwe.",quoteAuthor:"Alan Kay",suggestions:"Podpowiedzi",noSug:"Brak podpowiedzi",addShortcut:"Dodaj skrót",editShortcut:"Edytuj skrót",name:"Nazwa",address:"Adres",save:"Zapisz",cancel:"Anuluj",del:"Usuń",add:"Dodaj",edit:"Edytuj",remove:"Usuń",tabTitle:"Nowa karta",weatherError:"Pogoda niedostępna."},
-  tr:{search:"Web'de ara",go:"Ara",widgets:"Widget'lar",close:"Kapat",reset:"Sıfırla",clock:"Saat",shortcuts:"Kısayollar",notes:"Notlar",weather:"Hava durumu",quote:"Alıntı",city:"Şehir",get:"Göster",weatherHint:"Open-Meteo'ya yalnızca şehir adı gönderilir.",quoteText:"Basit şeyler basit, karmaşık şeyler mümkün olmalı.",quoteAuthor:"Alan Kay",suggestions:"Öneriler",noSug:"Öneri yok",addShortcut:"Kısayol ekle",editShortcut:"Kısayolu düzenle",name:"Ad",address:"Adres",save:"Kaydet",cancel:"İptal",del:"Sil",add:"Ekle",edit:"Düzenle",remove:"Kaldır",tabTitle:"Yeni sekme",weatherError:"Hava durumu kullanılamıyor."},
-  zh:{search:"搜索网络",go:"搜索",widgets:"小部件",close:"关闭",reset:"重置布局",clock:"时钟",shortcuts:"快捷方式",notes:"笔记",weather:"天气",quote:"名言",city:"城市",get:"显示",weatherHint:"仅在点击时向 Open-Meteo 发送城市名称。",quoteText:"简单的事应当简单，复杂的事应当可能。",quoteAuthor:"艾伦·凯",suggestions:"搜索建议",noSug:"无建议",addShortcut:"添加快捷方式",editShortcut:"编辑快捷方式",name:"名称",address:"地址",save:"保存",cancel:"取消",del:"删除",add:"添加",edit:"编辑",remove:"移除",tabTitle:"新标签页",weatherError:"天气不可用。"},
-  ja:{search:"ウェブを検索",go:"検索",widgets:"ウィジェット",close:"閉じる",reset:"リセット",clock:"時計",shortcuts:"ショートカット",notes:"メモ",weather:"天気",quote:"引用",city:"都市",get:"表示",weatherHint:"「表示」を押した時だけ都市名を Open-Meteo に送信します。",quoteText:"単純なことは単純に、複雑なことは可能に。",quoteAuthor:"アラン・ケイ",suggestions:"候補",noSug:"候補なし",addShortcut:"ショートカットを追加",editShortcut:"ショートカットを編集",name:"名前",address:"アドレス",save:"保存",cancel:"キャンセル",del:"削除",add:"追加",edit:"編集",remove:"削除",tabTitle:"新しいタブ",weatherError:"天気を取得できません。"}
+  en:{search:"Search the web",go:"Search",widgets:"Widgets",close:"Close",reset:"Reset layout",clock:"Clock",shortcuts:"Shortcuts",notes:"Notes",weather:"Weather",quote:"Quote",city:"City",get:"Show",weatherHint:"Opt-in: sends only this city name to Open-Meteo when you click Show.",quoteText:"Simple things should be simple, complex things should be possible.",quoteAuthor:"Alan Kay",suggestions:"Suggestions",noSug:"No suggestions",addShortcut:"Add shortcut",editShortcut:"Edit shortcut",name:"Name",address:"Address",save:"Save",cancel:"Cancel",del:"Delete",add:"Add",edit:"Edit",remove:"Remove",tabTitle:"New tab",weatherError:"Weather unavailable.",
+},
+  fr:{search:"Rechercher sur le web",go:"Rechercher",widgets:"Widgets",close:"Fermer",reset:"Réinitialiser",clock:"Horloge",shortcuts:"Raccourcis",notes:"Notes",weather:"Météo",quote:"Citation",city:"Ville",get:"Afficher",weatherHint:"Opt-in : seul le nom de la ville est envoyé à Open-Meteo quand vous cliquez sur Afficher.",quoteText:"Les choses simples doivent être simples, les choses complexes doivent être possibles.",quoteAuthor:"Alan Kay",suggestions:"Suggestions",noSug:"Aucune suggestion",addShortcut:"Ajouter un raccourci",editShortcut:"Modifier le raccourci",name:"Nom",address:"Adresse",save:"Enregistrer",cancel:"Annuler",del:"Supprimer",add:"Ajouter",edit:"Modifier",remove:"Retirer",tabTitle:"Nouvel onglet",weatherError:"Météo indisponible.",
+},
+  ru:{search:"Поиск в интернете",go:"Найти",widgets:"Виджеты",close:"Закрыть",reset:"Сбросить",clock:"Часы",shortcuts:"Ярлыки",notes:"Заметки",weather:"Погода",quote:"Цитата",city:"Город",get:"Показать",weatherHint:"Только название города отправляется в Open-Meteo по нажатию.",quoteText:"Простое должно быть простым, сложное — возможным.",quoteAuthor:"Алан Кэй",suggestions:"Подсказки",noSug:"Нет подсказок",addShortcut:"Добавить ярлык",editShortcut:"Изменить ярлык",name:"Название",address:"Адрес",save:"Сохранить",cancel:"Отмена",del:"Удалить",add:"Добавить",edit:"Изменить",remove:"Убрать",tabTitle:"Новая вкладка",weatherError:"Погода недоступна.",
+},
+  it:{search:"Cerca sul web",go:"Cerca",widgets:"Widget",close:"Chiudi",reset:"Reimposta",clock:"Orologio",shortcuts:"Scorciatoie",notes:"Note",weather:"Meteo",quote:"Citazione",city:"Città",get:"Mostra",weatherHint:"Solo il nome della città viene inviato a Open-Meteo.",quoteText:"Le cose semplici dovrebbero essere semplici, quelle complesse possibili.",quoteAuthor:"Alan Kay",suggestions:"Suggerimenti",noSug:"Nessun suggerimento",addShortcut:"Aggiungi scorciatoia",editShortcut:"Modifica scorciatoia",name:"Nome",address:"Indirizzo",save:"Salva",cancel:"Annulla",del:"Elimina",add:"Aggiungi",edit:"Modifica",remove:"Rimuovi",tabTitle:"Nuova scheda",weatherError:"Meteo non disponibile.",
+},
+  es:{search:"Buscar en la web",go:"Buscar",widgets:"Widgets",close:"Cerrar",reset:"Restablecer",clock:"Reloj",shortcuts:"Accesos",notes:"Notas",weather:"Clima",quote:"Cita",city:"Ciudad",get:"Mostrar",weatherHint:"Solo el nombre de la ciudad se envía a Open-Meteo.",quoteText:"Lo simple debe ser simple, lo complejo debe ser posible.",quoteAuthor:"Alan Kay",suggestions:"Sugerencias",noSug:"Sin sugerencias",addShortcut:"Añadir acceso",editShortcut:"Editar acceso",name:"Nombre",address:"Dirección",save:"Guardar",cancel:"Cancelar",del:"Eliminar",add:"Añadir",edit:"Editar",remove:"Quitar",tabTitle:"Nueva pestaña",weatherError:"Clima no disponible.",
+},
+  de:{search:"Im Web suchen",go:"Suchen",widgets:"Widgets",close:"Schließen",reset:"Zurücksetzen",clock:"Uhr",shortcuts:"Verknüpfungen",notes:"Notizen",weather:"Wetter",quote:"Zitat",city:"Stadt",get:"Anzeigen",weatherHint:"Nur der Städtename wird an Open-Meteo gesendet.",quoteText:"Einfaches sollte einfach sein, Komplexes möglich.",quoteAuthor:"Alan Kay",suggestions:"Vorschläge",noSug:"Keine Vorschläge",addShortcut:"Verknüpfung hinzufügen",editShortcut:"Verknüpfung bearbeiten",name:"Name",address:"Adresse",save:"Speichern",cancel:"Abbrechen",del:"Löschen",add:"Hinzufügen",edit:"Bearbeiten",remove:"Entfernen",tabTitle:"Neuer Tab",weatherError:"Wetter nicht verfügbar.",
+},
+  pt:{search:"Pesquisar na web",go:"Pesquisar",widgets:"Widgets",close:"Fechar",reset:"Redefinir",clock:"Relógio",shortcuts:"Atalhos",notes:"Notas",weather:"Clima",quote:"Citação",city:"Cidade",get:"Mostrar",weatherHint:"Apenas o nome da cidade é enviado ao Open-Meteo.",quoteText:"O simples deve ser simples, o complexo possível.",quoteAuthor:"Alan Kay",suggestions:"Sugestões",noSug:"Sem sugestões",addShortcut:"Adicionar atalho",editShortcut:"Editar atalho",name:"Nome",address:"Endereço",save:"Salvar",cancel:"Cancelar",del:"Excluir",add:"Adicionar",edit:"Editar",remove:"Remover",tabTitle:"Nova aba",weatherError:"Clima indisponível.",
+},
+  pl:{search:"Szukaj w sieci",go:"Szukaj",widgets:"Widżety",close:"Zamknij",reset:"Resetuj",clock:"Zegar",shortcuts:"Skróty",notes:"Notatki",weather:"Pogoda",quote:"Cytat",city:"Miasto",get:"Pokaż",weatherHint:"Do Open-Meteo wysyłana jest tylko nazwa miasta.",quoteText:"Proste rzeczy powinny być proste, złożone możliwe.",quoteAuthor:"Alan Kay",suggestions:"Podpowiedzi",noSug:"Brak podpowiedzi",addShortcut:"Dodaj skrót",editShortcut:"Edytuj skrót",name:"Nazwa",address:"Adres",save:"Zapisz",cancel:"Anuluj",del:"Usuń",add:"Dodaj",edit:"Edytuj",remove:"Usuń",tabTitle:"Nowa karta",weatherError:"Pogoda niedostępna.",
+},
+  tr:{search:"Web'de ara",go:"Ara",widgets:"Widget'lar",close:"Kapat",reset:"Sıfırla",clock:"Saat",shortcuts:"Kısayollar",notes:"Notlar",weather:"Hava durumu",quote:"Alıntı",city:"Şehir",get:"Göster",weatherHint:"Open-Meteo'ya yalnızca şehir adı gönderilir.",quoteText:"Basit şeyler basit, karmaşık şeyler mümkün olmalı.",quoteAuthor:"Alan Kay",suggestions:"Öneriler",noSug:"Öneri yok",addShortcut:"Kısayol ekle",editShortcut:"Kısayolu düzenle",name:"Ad",address:"Adres",save:"Kaydet",cancel:"İptal",del:"Sil",add:"Ekle",edit:"Düzenle",remove:"Kaldır",tabTitle:"Yeni sekme",weatherError:"Hava durumu kullanılamıyor.",
+},
+  zh:{search:"搜索网络",go:"搜索",widgets:"小部件",close:"关闭",reset:"重置布局",clock:"时钟",shortcuts:"快捷方式",notes:"笔记",weather:"天气",quote:"名言",city:"城市",get:"显示",weatherHint:"仅在点击时向 Open-Meteo 发送城市名称。",quoteText:"简单的事应当简单，复杂的事应当可能。",quoteAuthor:"艾伦·凯",suggestions:"搜索建议",noSug:"无建议",addShortcut:"添加快捷方式",editShortcut:"编辑快捷方式",name:"名称",address:"地址",save:"保存",cancel:"取消",del:"删除",add:"添加",edit:"编辑",remove:"移除",tabTitle:"新标签页",weatherError:"天气不可用。",
+},
+  ja:{search:"ウェブを検索",go:"検索",widgets:"ウィジェット",close:"閉じる",reset:"リセット",clock:"時計",shortcuts:"ショートカット",notes:"メモ",weather:"天気",quote:"引用",city:"都市",get:"表示",weatherHint:"「表示」を押した時だけ都市名を Open-Meteo に送信します。",quoteText:"単純なことは単純に、複雑なことは可能に。",quoteAuthor:"アラン・ケイ",suggestions:"候補",noSug:"候補なし",addShortcut:"ショートカットを追加",editShortcut:"ショートカットを編集",name:"名前",address:"アドレス",save:"保存",cancel:"キャンセル",del:"削除",add:"追加",edit:"編集",remove:"削除",tabTitle:"新しいタブ",weatherError:"天気を取得できません。",
+}
 };
 const SUPPORTED_LANGS = Object.keys(T);
 function normLang(code){

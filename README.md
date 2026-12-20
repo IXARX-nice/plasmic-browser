@@ -15,6 +15,11 @@ plasma**.
 
 ## Fonctionnalités (v0.2.2)
 
+- **Interface Material 3 / Google Workspace** (ADR-016) : chrome en top app bar
+  (onglets pilule, omnibox pilule, pastille de sécurité, avatar), panneaux en
+  feuilles arrondies, snackbar sombre, assistant de démarrage en carte 560 px
+  avec barre d'étape, page « Nouvel onglet » en cartes blanches ; les 15 thèmes
+  et le mode privé sont conservés.
 - **Onglets** : une webview native par onglet, création/fermeture/activation,
   réouverture du dernier onglet fermé (Ctrl+Shift+T), cycle Ctrl+Tab, Ctrl+1..9.
 - **Barre d'adresse intelligente** : URL ou recherche (8 moteurs : DuckDuckGo,

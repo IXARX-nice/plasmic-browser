@@ -4,8 +4,8 @@
   "pubDate": "2026-12-20",
   "windows": {
     "url": "https://github.com/IXARX-nice/plasmic-browser/releases/download/v0.2.2/PlazmBrowser-0.2.2-setup.exe",
-    "sha256": "c0b0c99977a2fe05e9e0b97d196cd983264dc565cea5b7ea9b0af8e1b7e3ee27",
-    "size": 2440325
+    "sha256": "37a397c63e4d7669a5100fee7444208cdefcbf92c17b133cf048389d43d5b669",
+    "size": 2476777
   },
-  "signature": "b63c3cbf69ea6c4f158daef2affe25a9fc58766f7400e36bc7cca226a2db28e515c375cb67014dec45a107b7952d215dfea6dbe1bc19719da7b793c7f2e89c08"
+  "signature": "d45dac1ec2ba29cee665df294a308ca147ffdd1593ab1986140bd6f7510bdac0c17435d22dd78bf6b663d82095f70be9a30bc06415749b3c73d4986055105e01"
 }

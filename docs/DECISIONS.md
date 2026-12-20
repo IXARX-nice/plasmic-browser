@@ -422,3 +422,39 @@ avec une CSP stricte (`img-src 'self' data:`, ADR-012).
   `navigator.language` hors premier lancement). Les messages d'erreur du backend
   restent en français/anglais côté Rust et sont mappés dans `errorText()` côté
   chrome pour être affichés dans la langue active.
+
+## ADR-016 — Système de design Material 3 / Google Workspace (2026-12-20)
+
+**Statut.** Accepté, remplace l'inspiration Safari CSS d'ADR-015 comme langage visuel
+par défaut (le réglage `safari_visual_refresh` et les 15 thèmes restent honorés).
+
+**Décision.**
+- Le chrome (`src-tauri/dist/index.html`) et la page « Nouvel onglet »
+  (`src-tauri/dist/newtab.html`) partagent un jeu de jetons : canvas `#F8FAFD`,
+  surfaces `#FFFFFF` (rayon 24), tonal `#F0F4F9`, champs `#EDF2FA`, accent
+  `#0B57D0` (texte blanc sur primaire), état actif `#D3E3FD`/`#041E49`, texte
+  `#1F1F1F` / secondaire `#444746`, séparateur 1 px `#C4C7C5`, statuts vert
+  `#146C2E`/`#C4EED0`, ambre `#7A4F01`/`#FEEFC3`, rouge `#B3261E`/`#F9DEDC`.
+  Les variantes sombres et les 13 thèmes colorés redéfinissent les mêmes jetons.
+- Chrome : hauteur logique conservée à **92 px** (onglets 40 px en pilule, barre
+  d'outils 52 px avec marque, omnibox pilule 44 px, pastille de sécurité,
+  avatar/accès réglages, boutons ronds, snackbar `#303030` en bas à gauche).
+- Surfaces : feuilles et panneaux en rayon 28, listes/suggestions en lignes
+  arrondies, chips bordées `#747775`, badges de statut, formulaires *outlined*
+  (rayon 8, focus accent), CTA pilule, survol `rgba(31,31,31,.06)` sur 150 ms,
+  icônes SVG 16–20 px, `prefers-reduced-motion` respecté.
+- Onboarding : carte centrée max 560 px (rayon 28), barre de progression, libellé
+  d'étape, textes d'aide et engagement de confidentialité, tous traduits dans
+  les 11 langues (`onb.step`, `onb.langHelp`, `onb.searchHelp`, `onb.privacy`).
+- Pas de rail de navigation 256 px ni de tableaux dans le produit : les
+  exigences correspondantes sont portées par le menu ⋯ (feuille étroite de
+  navigation) et les listes de l'historique/favoris/téléchargements.
+
+**Conséquences.**
+- Aucune modification de la logique métier, de l'état Rust, des commandes IPC,
+  des 15 thèmes ni du mode privé ; les webviews de contenu gardent leurs bounds
+  (`CHROME_H = 92`).
+- Toute nouvelle surface doit réutiliser les jetons CSS existants (pas de
+  valeurs magiques) et rester lisible dans les 15 thèmes.
+- Les correctifs d'accessibilité/i18n d'`origin/main` (`uiLocale`, `aria-label`,
+  `downloads.file`, `suggest.empty`) sont conservés dans le chrome.
