@@ -1,11 +1,11 @@
 {
-  "version": "0.3.1",
-  "notes": "Plazm Browser 0.3.1 : refonte visuelle Material 3 / Google Workspace, overlays natifs (menu, réglages, téléchargements) et nouveau logo.",
+  "version": "0.3.2",
+  "notes": "Plazm Browser 0.3.2 : thèmes synchronisés entre le chrome et la page Nouvel onglet, et barre rouge de progression pendant les téléchargements.",
   "pubDate": "2026-12-21",
   "windows": {
-    "url": "https://github.com/IXARX-nice/plasmic-browser/releases/download/v0.3.1/PlazmBrowser-0.3.1-setup.exe",
-    "sha256": "dcb75eff612491674b489c9602b34b07db17219c1cea62caf78f0cd605d4fb8b",
-    "size": 2502065
+    "url": "https://github.com/IXARX-nice/plasmic-browser/releases/download/v0.3.2/PlazmBrowser-0.3.2-setup.exe",
+    "sha256": "1501a67586f81e21a74ccfa860b769eb68f2a483661d9d4f31ef6f0f746d1670",
+    "size": 2500581
   },
-  "signature": "1d1935695d5bce322cf81451c3058ed0977db1291ec9d4d3c556a573bbce3907a31b412e6f3e75951b09f2db1c884b3e815dce9bf50f0611d7711cebf07a4100"
+  "signature": "33aeb83e1a5330e6a0ae58a74d1d2facfe98bb92dafd5c1cba80b50174430ad9f874e85b70e8a5d3b49d829994c20a9acce93479ac200ef8883c5ae5b4b7a208"
 }
