@@ -7,9 +7,14 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag existant à builder et attacher (ex: v0.2.2)'
+        description: 'Tag existant à builder et attacher (ex: v0.3.1)'
         required: true
-        default: 'v0.2.2'
+        default: 'v0.3.1'
+        type: string
+      notes:
+        description: 'Notes de version pour l''OTA (optionnel ; sinon updates/notes-<version>.txt ou défaut)'
+        required: false
+        default: ''
         type: string
 
 permissions:
@@ -102,3 +107,75 @@ jobs:
           }
           gh release upload $tag $exe $shaFile --repo "${{ github.repository }}" --clobber
           Write-Host "Uploaded to release $tag (SHA-256: ${{ steps.asset.outputs.sha256 }}, size: ${{ steps.asset.outputs.size }})"
+
+      - name: Publish signed OTA manifest
+        working-directory: .
+        env:
+          OTA_SIGNING_KEY_B64: ${{ secrets.OTA_SIGNING_KEY_B64 }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+          OTA_PUBLIC_KEY_HEX: ec0e89effa36f8bf3efce7f870d514567babecad3e62eadb9064ce451be384cb
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ([string]::IsNullOrWhiteSpace($env:OTA_SIGNING_KEY_B64)) {
+            throw "Secret OTA_SIGNING_KEY_B64 manquant : Settings > Secrets and variables > Actions > New repository secret (valeur = cle privee PKCS#8 en base64, 112 caracteres)."
+          }
+          $version = "${{ steps.asset.outputs.version }}"
+          $tag = "${{ steps.asset.outputs.tag }}"
+          $sha = "${{ steps.asset.outputs.sha256 }}"
+          $size = [int64]"${{ steps.asset.outputs.size }}"
+          $url = "https://github.com/${{ github.repository }}/releases/download/$tag/PlazmBrowser-$version-setup.exe"
+
+          $notes = $env:RELEASE_NOTES
+          if ([string]::IsNullOrWhiteSpace($notes) -and (Test-Path "updates/notes-$version.txt")) {
+            $notes = (Get-Content -Raw -Encoding UTF8 "updates/notes-$version.txt").Trim()
+          }
+          if ([string]::IsNullOrWhiteSpace($notes)) {
+            $notes = "Plazm Browser $version"
+          }
+          $pubDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd")
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+
+          $manifest = [ordered]@{
+            version = $version
+            notes = $notes
+            pubDate = $pubDate
+            windows = [ordered]@{
+              url = $url
+              sha256 = $sha
+              size = $size
+            }
+          }
+          $json = ($manifest | ConvertTo-Json -Depth 5) + "`n"
+          [IO.File]::WriteAllText((Join-Path $PWD "updates/latest.json"), $json, [Text.UTF8Encoding]::new($false))
+          Write-Host "Manifeste prepare : version=$version tag=$tag size=$size sha256=$sha"
+
+          $keyPath = Join-Path $env:RUNNER_TEMP "ota-signing-key.pk8"
+          try {
+            [IO.File]::WriteAllBytes($keyPath, [Convert]::FromBase64String($env:OTA_SIGNING_KEY_B64.Trim()))
+            Push-Location src-tauri
+            try {
+              cargo run --example sign_manifest -- sign "$keyPath" "..\updates\latest.json" --write
+              if ($LASTEXITCODE -ne 0) { throw "Signature du manifeste OTA echouee" }
+              cargo run --example sign_manifest -- verify "$env:OTA_PUBLIC_KEY_HEX" "..\updates\latest.json"
+              if ($LASTEXITCODE -ne 0) { throw "Verification de la signature OTA echouee" }
+            } finally {
+              Pop-Location
+            }
+          } finally {
+            if (Test-Path -LiteralPath $keyPath) { Remove-Item -LiteralPath $keyPath -Force }
+          }
+
+          git add updates/latest.json
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Manifeste OTA inchange."
+          } else {
+            git commit -m "release($tag): publish signed OTA manifest"
+            if ($LASTEXITCODE -ne 0) { throw "Commit du manifeste OTA echoue" }
+            git push origin HEAD:main
+            if ($LASTEXITCODE -ne 0) { throw "Push du manifeste OTA echoue" }
+          }

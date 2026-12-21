@@ -260,7 +260,8 @@ contrat stable que Svelte consommera sans changement.
 ## ADR-013 — OTA : manifeste JSON signé Ed25519 sur `main` + SHA-256 + installeur silencieux
 
 **Statut :** accepté (2026-12-16), amendé (2026-12-17) — signature Ed25519 des
-manifestes ; à durcir en Phase 4 (Authenticode + signature de code)
+manifestes ; amendé (2026-12-21) — signature automatique en CI ; à durcir en
+Phase 4 (Authenticode + signature de code)
 
 **Contexte.** Plazm Browser doit se mettre à jour sans magasin d'applications.
 Le plugin `tauri-plugin-updater` exige une clé de signature et des artefacts
@@ -300,7 +301,16 @@ un token compromis) de publier une mise à jour arbitraire.
 - La vérification automatique (6 s après le démarrage) est une option consentie à
   l'onboarding (`autoUpdate`, activée par défaut, désactivable) : elle constitue
   l'unique appel réseau hors navigation, conformément à ADR-009.
-- `updates/latest.json` est signé à chaque release avec l'outil ci-dessus. La
+- `updates/latest.json` est signé à chaque release avec l'outil ci-dessus.
+  Depuis le 2026-12-21, la signature est **automatisée en CI** : le workflow
+  `.github/workflows/release-windows.yml` (job `build-windows`, étape
+  « Publish signed OTA manifest ») reconstruit la clé privée depuis le secret
+  GitHub Actions chiffré `OTA_SIGNING_KEY_B64`, signe le manifeste avec
+  `sign_manifest`, vérifie avec `UPDATE_PUBLIC_KEY_HEX`, puis commit et pousse
+  `updates/latest.json` sur `main`. La clé privée reste hors du dépôt ; aucune
+  IA n'a besoin de la manipuler pour publier une OTA (voir `docs/OTA.md`).
+  Les notes de version proviennent de l'entrée `notes` de `workflow_dispatch`,
+  sinon de `updates/notes-<version>.txt`, sinon `Plazm Browser <version>`. La
   release `v0.1.0` (asset `PlazmBrowser-0.1.0-setup.exe`, SHA-256
   `50987dcf7282187686afc511cfafdde25cf8cc7f41a81f7f364a241442861e2b`,
   2 316 482 octets) ne vérifiait pas les signatures ; la release `v0.1.1`
@@ -308,7 +318,13 @@ un token compromis) de publier une mise à jour arbitraire.
 
 **Conséquences.**
 - Un tiers ne peut pas publier de mise à jour acceptée, même s'il peut lire ou
-  forker le dépôt, sans la clé privée. Si `main` était modifié par un intrus sans
+  forker le dépôt, sans la clé privée (ou le secret GitHub Actions
+  `OTA_SIGNING_KEY_B64`, réservé aux administrateurs du dépôt).
+- Une IA disposant d'un accès en écriture au dépôt peut publier une OTA sans
+  jamais voir la clé : bump de version, tag `vX.Y.Z`, push ; la CI construit,
+  signe et publie le manifeste. Si le secret `OTA_SIGNING_KEY_B64` manque ou
+  ne correspond pas à la clé publique, l'étape OTA échoue avant toute
+  publication. Si `main` était modifié par un intrus sans
   la clé, toutes les applications refuseraient le manifeste (déni de mise à jour,
   pas d'exécution arbitraire).
 - Perdre la clé privée impose de rebuilder avec une nouvelle clé publique et de
