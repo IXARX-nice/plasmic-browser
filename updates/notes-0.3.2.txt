@@ -1,0 +1,1 @@
+Plazm Browser 0.3.2 : thèmes synchronisés entre le chrome et la page Nouvel onglet, et barre rouge de progression pendant les téléchargements.
