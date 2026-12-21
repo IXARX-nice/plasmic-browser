@@ -19,18 +19,11 @@
   /* Thème clair (Google M3) */
   --bg:#F8FAFD; --bg2:#F0F4F9; --panel:#FFFFFF; --fg:#1F1F1F; --dim:#444746;
   --line:#C4C7C5; --hairline:#E1E3E1; --accent:#0B57D0; --accent-fg:#FFFFFF;
-  --accent-soft:#D3E3FD; --accent-soft-fg:#041E49;
+  --accent-soft:color-mix(in srgb, var(--accent) 16%, var(--panel));
+  --accent-soft-fg:var(--accent);
   --hover:rgba(31,31,31,.06); --field:#EDF2FA;
   --shadow:var(--elev-3);
-  --glass:#FFFFFF;
-}
-[data-theme="dark"]{
-  --bg:#131314; --bg2:#1E1F20; --panel:#1E1F20; --fg:#E3E3E3; --dim:#C4C7C5;
-  --line:#444746; --hairline:#444746; --accent:#A8C7FA; --accent-fg:#041E49;
-  --accent-soft:#004A77; --accent-soft-fg:#C2E7FF;
-  --hover:rgba(227,227,227,.08); --field:#282A2C;
-  --shadow:0 4px 12px rgba(0,0,0,.5);
-  --glass:#1E1F20;
+  --glass:var(--panel);
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -152,6 +145,7 @@ a.tile:hover,button.tile:hover{background:var(--hover)}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
+<link rel="stylesheet" href="themes.css">
 </head>
 <body>
 <div class="topbar">
@@ -301,12 +295,14 @@ function saveState(){
     if (invoke) invoke("newtab_set", { state }).catch(() => {});
   }, 250);
 }
+function resolvedTheme(){
+  const theme = settings.theme || "system";
+  if (theme !== "system") return theme;
+  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
 function applyTheme(){
-  const t = settings.theme || "system";
-  let dark = false;
-  if (t === "system") dark = matchMedia("(prefers-color-scheme: dark)").matches;
-  else dark = ["dark","midnight","nord","dracula","neon","coffee"].includes(t);
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  document.documentElement.dataset.theme = resolvedTheme();
+  document.documentElement.dataset.themeChoice = settings.theme || "system";
 }
 function searchUrl(q){
   const engine = ENGINES[settings.searchEngine] ? settings.searchEngine : "duckduckgo";

@@ -737,6 +737,22 @@ fn emit_download_status(
     emit_downloads(app);
 }
 
+fn emit_download_progress(app: &AppHandle, id: u32, bytes: u64, total: Option<u64>) {
+    {
+        let st = app.state::<AppState>();
+        if let Ok(mut inner) = st.inner.lock()
+            && let Some(item) = inner.downloads.iter_mut().find(|d| d.id == id)
+        {
+            item.bytes = bytes;
+            item.total = total;
+        }
+    }
+    let _ = app.emit(
+        "download:progress",
+        serde_json::json!({ "id": id, "bytes": bytes, "total": total }),
+    );
+}
+
 fn start_download(app: &AppHandle, id: u32, pending: PendingDownload) {
     let app = app.clone();
     {
@@ -775,6 +791,7 @@ fn start_download(app: &AppHandle, id: u32, pending: PendingDownload) {
                 let total = response
                     .header("Content-Length")
                     .and_then(|v| v.parse::<u64>().ok());
+                emit_download_progress(&app_progress, id, 0, total);
                 let tmp = dest.with_extension("plazm-part");
                 let mut file = std::fs::File::create(&tmp)
                     .map_err(|e| format!("création du fichier : {e}"))?;
@@ -795,10 +812,7 @@ fn start_download(app: &AppHandle, id: u32, pending: PendingDownload) {
                     bytes += n as u64;
                     if bytes.saturating_sub(last_emit) >= 256 * 1024 {
                         last_emit = bytes;
-                        let _ = app_progress.emit(
-                            "download:progress",
-                            serde_json::json!({ "id": id, "bytes": bytes, "total": total }),
-                        );
+                        emit_download_progress(&app_progress, id, bytes, total);
                     }
                 }
                 drop(file);
@@ -2937,6 +2951,43 @@ mod tests {
         assert!(rust.contains("async fn popup_show("));
         assert!(rust.contains("async fn popup_hide("));
         assert!(rust.contains("WebviewWindowBuilder::new(&app, \"overlay\""));
+    }
+
+    #[test]
+    fn newtab_shares_all_theme_tokens_with_chrome() {
+        let index = include_str!("../dist/index.html");
+        let newtab = include_str!("../dist/newtab.html");
+        let themes = include_str!("../dist/themes.css");
+        for html in [index, newtab] {
+            assert!(html.contains("<link rel=\"stylesheet\" href=\"themes.css\">"));
+        }
+        for theme in [
+            "light", "dark", "midnight", "ocean", "forest", "sunset", "rose", "nord", "dracula",
+            "sepia", "mono", "neon", "sakura", "coffee",
+        ] {
+            assert!(themes.contains(&format!("[data-theme=\"{theme}\"]")));
+        }
+        assert!(newtab.contains("document.documentElement.dataset.theme = resolvedTheme();"));
+        assert!(newtab.contains("dataset.themeChoice = settings.theme || \"system\""));
+    }
+
+    #[test]
+    fn downloads_have_a_red_progress_bar_and_persist_progress() {
+        let src = include_str!("../dist/index.html");
+        for expected in [
+            ".dl-progress{",
+            "background:#EA4335",
+            "dl-progress-slide",
+            "role=\"progressbar\"",
+            "aria-valuenow",
+            "d.state === \"downloading\"",
+        ] {
+            assert!(src.contains(expected), "invariant absent : {expected}");
+        }
+        let rust = include_str!("main.rs");
+        assert!(rust.contains("fn emit_download_progress"));
+        assert!(rust.contains("item.bytes = bytes;"));
+        assert!(rust.contains("item.total = total;"));
     }
 
     #[test]
